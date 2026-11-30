@@ -119,6 +119,8 @@ const char *opcodeName(uint16 op) {
 	case 0x21: return "stageAddLoad";
 	case 0x22: return "stageReAdd";
 	case 0x23: return "varDec";
+	case 0x24: return "printerCheck";
+	case 0x25: return "print";
 	case 0x26: return "setTrigger";
 	case 0x27: return "animSetFrame";
 	case 0x28: return "callRegion";
@@ -551,6 +553,16 @@ bool PotatoHeadEngine::executeOp(const Op &op) {
 			_busy = true;
 			_busyCursorTime = 0;
 		}
+		break;
+	case 0x24:
+		// FUN_1000daa8: open the printer driver; vars[arg] = error (0 = ready).
+		// ScummVM can't print, so report no printer.
+		setVar(arg, 1);
+		break;
+	case 0x25:
+		// FUN_10013958: print the Potato Head picture selected by vars[1];
+		// vars[arg] = success. Printing is not supported.
+		setVar(arg, 0);
 		break;
 	case 0x45: if (hi < kNumRnd) _rndSlots[hi] = lo; break; // FUN_10013b60
 	case 0x47:
