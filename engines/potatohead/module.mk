@@ -1,0 +1,19 @@
+MODULE := engines/potatohead
+
+MODULE_OBJS = \
+	console.o \
+	metaengine.o \
+	potatohead.o \
+	resources.o \
+	script.o
+
+# This module can be built as a plugin
+ifeq ($(ENABLE_POTATOHEAD), DYNAMIC_PLUGIN)
+PLUGIN := 1
+endif
+
+# Include common rules
+include $(srcdir)/rules.mk
+
+# Detection objects
+DETECT_OBJS += $(MODULE)/detection.o
