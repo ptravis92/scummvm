@@ -560,6 +560,16 @@ void PotatoHeadEngine::runTestScript() {
 			onMouseMove();
 			onClick();
 		}
+	} else if (cmd == "move" || cmd == "up") {
+		_mouse = Common::Point(a, b);
+		_system->warpMouse(a, b);
+		if (_module) {
+			_module->mouseMove(_mouse);
+			if (cmd == "up")
+				_module->mouseUp(_mouse);
+		} else {
+			onMouseMove();
+		}
 	} else if (_module && _module->testCommand(cmd, a, b)) {
 		// handled by the mini-game
 	} else if (cmd == "scene") {
