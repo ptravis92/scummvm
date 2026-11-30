@@ -55,6 +55,7 @@ enum {
 class PotatoHeadEngine : public Engine {
 	friend class FishGame;
 	friend class DressUpGame;
+	friend class SoloDressUpGame;
 	friend class PotatoParts;
 public:
 	PotatoHeadEngine(OSystem *syst, const ADGameDescription *gameDesc);
@@ -112,6 +113,8 @@ private:
 	uint32 _timerBase = 0, _timerStart = 0, _timerLen = 0;
 	int _runDepth = 0;
 	uint16 _fishGamesPlayed = 0;     ///< module 3, easy mode (0x1002e8ee)
+	uint16 _soloOrigin = 0;          ///< module 1: scene to return to (0x1002e850)
+	bool _soloGo = false;            ///< module 1: "go" pressed (0x1002e84c)
 
 	// Native mini-game modules (op 1F)
 	Module *_module = nullptr;

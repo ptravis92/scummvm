@@ -10,7 +10,8 @@ MODULE_OBJS = \
 	potatohead.o \
 	potatoparts.o \
 	resources.o \
-	script.o
+	script.o \
+	solodressup.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_POTATOHEAD), DYNAMIC_PLUGIN)

@@ -21,12 +21,15 @@
 
 #include "potatohead/dressup.h"
 #include "potatohead/fishgame.h"
+#include "potatohead/solodressup.h"
 #include "potatohead/module.h"
 
 namespace PotatoHead {
 
 Module *createModule(PotatoHeadEngine *vm, uint id) {
 	switch (id) {
+	case 1:
+		return new SoloDressUpGame(vm);
 	case 2:
 		return new DressUpGame(vm);
 	case 3:
