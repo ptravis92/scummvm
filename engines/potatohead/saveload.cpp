@@ -244,13 +244,18 @@ void SaveLoadScreen::highlight(uint16 slot) {
 // ---------------------------------------------------------------------------
 // Save file
 
-Common::String SaveLoadScreen::fileName() const {
-	return _vm->_targetName + ".sav";
+Common::String SaveLoadScreen::fileName(PotatoHeadEngine *vm) {
+	return vm->_targetName + ".sav";
 }
 
-bool SaveLoadScreen::readFile(Common::Array<byte> &buf) {
+bool SaveLoadScreen::saveFileExists(PotatoHeadEngine *vm) {
+	Common::Array<byte> buf;
+	return readFile(vm, buf);
+}
+
+bool SaveLoadScreen::readFile(PotatoHeadEngine *vm, Common::Array<byte> &buf) {
 	buf.clear();
-	Common::InSaveFile *in = _vm->getSaveFileManager()->openForLoading(fileName());
+	Common::InSaveFile *in = vm->getSaveFileManager()->openForLoading(fileName(vm));
 	if (!in)
 		return false;
 	buf.resize(in->size());
@@ -259,7 +264,7 @@ bool SaveLoadScreen::readFile(Common::Array<byte> &buf) {
 	delete in;
 	if (buf.size() < kFirstBlock || memcmp(&buf[0], "MrPG", 4) != 0 ||
 	    READ_BE_UINT16(&buf[4]) != 0 || READ_BE_UINT16(&buf[6]) != 1) {
-		warning("Ignoring invalid save file %s", fileName().c_str());
+		warning("Ignoring invalid save file %s", fileName(vm).c_str());
 		buf.clear();
 		return false;
 	}
@@ -269,7 +274,7 @@ bool SaveLoadScreen::readFile(Common::Array<byte> &buf) {
 void SaveLoadScreen::readSlots() {
 	memset(_slotPicture, kNoSlot, sizeof(_slotPicture));
 	Common::Array<byte> buf;
-	if (!readFile(buf))
+	if (!readFile(_vm, buf))
 		return;
 	for (uint i = 0; i < kNumSaveSlots; i++) {
 		byte pic = buf[kHeaderSize + i * kEntrySize + kEntryPicture];
@@ -281,7 +286,7 @@ void SaveLoadScreen::readSlots() {
 // FUN_100231a4 + FUN_10022f00
 bool SaveLoadScreen::saveSlot(uint slot) {
 	Common::Array<byte> buf;
-	if (!readFile(buf)) {
+	if (!readFile(_vm, buf)) {
 		buf.resize(kFirstBlock);
 		memset(&buf[0], 0, buf.size());
 		memcpy(&buf[0], "MrPG", 4);
@@ -322,9 +327,9 @@ bool SaveLoadScreen::saveSlot(uint slot) {
 	memcpy(b + 0x8D, _vm->_vars, kNumVars);
 	b[0xF8] = _vm->_mode;
 
-	Common::OutSaveFile *out = _vm->getSaveFileManager()->openForSaving(fileName(), false);
+	Common::OutSaveFile *out = _vm->getSaveFileManager()->openForSaving(fileName(_vm), false);
 	if (!out) {
-		warning("Could not write %s", fileName().c_str());
+		warning("Could not write %s", fileName(_vm).c_str());
 		return false;
 	}
 	out->write(&buf[0], buf.size());
@@ -338,7 +343,7 @@ bool SaveLoadScreen::saveSlot(uint slot) {
 // FUN_1002375c
 void SaveLoadScreen::loadSlot(uint slot) {
 	Common::Array<byte> buf;
-	bool ok = readFile(buf);
+	bool ok = readFile(_vm, buf);
 	if (ok) {
 		const byte *entry = &buf[kHeaderSize + slot * kEntrySize];
 		uint32 offset = READ_BE_UINT32(entry);

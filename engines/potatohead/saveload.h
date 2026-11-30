@@ -42,6 +42,9 @@ class SaveLoadScreen : public Module {
 public:
 	SaveLoadScreen(PotatoHeadEngine *vm, bool load);
 
+	/** Condition 0x15 / FUN_100243fc(1): is there a readable save file? */
+	static bool saveFileExists(PotatoHeadEngine *vm);
+
 	void init(uint8 param) override;
 	void leave() override;
 	void tick() override;
@@ -74,8 +77,8 @@ private:
 	void runOp(uint16 opcode, uint16 arg);
 
 	// Save file (FUN_100243fc, FUN_100242ac, FUN_100241b8, FUN_10022f00, FUN_1002375c)
-	Common::String fileName() const;
-	bool readFile(Common::Array<byte> &buf);
+	static Common::String fileName(PotatoHeadEngine *vm);
+	static bool readFile(PotatoHeadEngine *vm, Common::Array<byte> &buf);
 	void readSlots();
 	bool saveSlot(uint slot);
 	void loadSlot(uint slot);

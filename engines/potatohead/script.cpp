@@ -25,6 +25,7 @@
 #include "graphics/cursorman.h"
 
 #include "potatohead/potatohead.h"
+#include "potatohead/saveload.h"
 #include "potatohead/script.h"
 
 namespace PotatoHead {
@@ -259,7 +260,7 @@ bool PotatoHeadEngine::checkCondition(const Op &op) {
 	case 0x12: return _cursorId != a;
 	case 0x13: return getVar(hi) > getVar(lo);
 	case 0x14: return getVar(hi) < getVar(lo);
-	case 0x15: return false; // TODO: FUN_100243fc
+	case 0x15: return SaveLoadScreen::saveFileExists(this);
 	case 0x16: return getVar(hi) > lo;
 	case 0x17: return getVar(hi) < lo;
 	default:
