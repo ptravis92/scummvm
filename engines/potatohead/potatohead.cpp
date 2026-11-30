@@ -24,11 +24,14 @@
 #include "common/config-manager.h"
 #include "common/debug-channels.h"
 #include "common/events.h"
+#include "common/file.h"
+#include "common/tokenizer.h"
 #include "common/fs.h"
 #include "common/system.h"
 #include "engines/util.h"
 #include "graphics/cursorman.h"
 #include "graphics/paletteman.h"
+#include "image/bmp.h"
 
 #include "potatohead/console.h"
 #include "potatohead/potatohead.h"
@@ -80,6 +83,21 @@ Common::Error PotatoHeadEngine::run() {
 	initGraphics(kScreenWidth, kScreenHeight);
 	_backBuffer.create(kScreenWidth, kScreenHeight, Graphics::PixelFormat::createFormatCLUT8());
 	setDebugger(new Console());
+	if (ConfMan.hasKey("potatohead_dump_dir"))
+		_dumpDir = ConfMan.getPath("potatohead_dump_dir");
+	if (ConfMan.hasKey("potatohead_test_script")) {
+		Common::FSNode node(ConfMan.getPath("potatohead_test_script"));
+		Common::SeekableReadStream *ts = node.createReadStream();
+		if (ts) {
+			while (!ts->eos()) {
+				Common::String line = ts->readLine();
+				line.trim();
+				if (!line.empty() && line[0] != '#')
+					_testLines.push_back(line);
+			}
+			delete ts;
+		}
+	}
 
 	if (!loadPaletteFromExe("POTATO.EXE", _palette))
 		return Common::Error(Common::kNoGameDataFoundError, "POTATO.EXE (palette)");
@@ -100,6 +118,7 @@ Common::Error PotatoHeadEngine::run() {
 
 	while (!shouldQuit()) {
 		pollEvents(true);
+		runTestScript();
 		if (_nextScene != kNoScene) {
 			uint16 s = _nextScene;
 			_nextScene = kNoScene;
@@ -473,9 +492,67 @@ void PotatoHeadEngine::render() {
 	if (_module)
 		_module->drawOverlay(_backBuffer);
 
+	if (!_dumpDir.empty() && !_busy) {
+		uint32 now = getTicks();
+		if (now >= _nextDumpTime) {
+			_nextDumpTime = now + 120;
+			dumpFrame("t");
+		}
+	}
+
 	if (!_busy)
 		_system->copyRectToScreen(_backBuffer.getPixels(), _backBuffer.pitch, 0, 0, kScreenWidth, kScreenHeight);
 	_system->updateScreen();
+}
+
+// Debug aid: scripted input. Lines: "wait <ticks>", "click <x> <y>",
+// "scene <n>", "var <n> <v>", "dump <tag>", "quit". Runs only when idle.
+void PotatoHeadEngine::runTestScript() {
+	if (_testPos >= _testLines.size() || getTicks() < _testWaitUntil)
+		return;
+	Common::StringTokenizer tok(_testLines[_testPos++], " ");
+	Common::String cmd = tok.nextToken();
+	int a = atoi(tok.nextToken().c_str());
+	int b = atoi(tok.nextToken().c_str());
+	debug(1, "test: %s %d %d", cmd.c_str(), a, b);
+	if (cmd == "wait") {
+		_testWaitUntil = getTicks() + a;
+	} else if (cmd == "waitscene") {
+		if (_curScene != a)
+			_testPos--; // retry next tick
+	} else if (cmd == "click") {
+		_mouse = Common::Point(a, b);
+		_system->warpMouse(a, b);
+		if (_module) {
+			_module->mouseMove(_mouse);
+			_module->click(_mouse);
+		} else {
+			onMouseMove();
+			onClick();
+		}
+	} else if (_module && _module->testCommand(cmd, a, b)) {
+		// handled by the mini-game
+	} else if (cmd == "scene") {
+		_nextScene = a;
+	} else if (cmd == "mode") {
+		_mode = a;
+	} else if (cmd == "var") {
+		setVar(a, b);
+	} else if (cmd == "dump") {
+		dumpFrame(tok.nextToken().empty() ? "mark" : "mark");
+	} else if (cmd == "quit") {
+		quitGame();
+	}
+}
+
+// Debug aid: write the back buffer as BMP when potatohead_dump_dir is set
+void PotatoHeadEngine::dumpFrame(const char *tag) {
+	if (_dumpDir.empty())
+		return;
+	Common::String name = Common::String::format("%04d_s%02d_%s.bmp", _dumpCounter++, _curScene, tag);
+	Common::DumpFile f;
+	if (f.open(_dumpDir.appendComponent(name), true))
+		Image::writeBMP(f, _backBuffer, _palette);
 }
 
 // FUN_10011fd8 (fade in) / FUN_10011cf0 (fade out): 3% palette steps
@@ -484,6 +561,7 @@ void PotatoHeadEngine::fade(bool in) {
 	if (in) {
 		_busy = false;
 		render();
+		dumpFrame("fadein");
 	}
 	for (int step = 0; step <= 100 && !shouldQuit(); step += 3) {
 		int level = in ? step : 100 - step;

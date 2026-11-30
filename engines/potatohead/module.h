@@ -23,6 +23,7 @@
 #define POTATOHEAD_MODULE_H
 
 #include "common/rect.h"
+#include "common/str.h"
 #include "graphics/surface.h"
 
 namespace PotatoHead {
@@ -48,6 +49,8 @@ public:
 	virtual void drawBackground(Graphics::Surface &dst) {}
 	/** Drawn after the stage (sprites the module manages itself). */
 	virtual void drawOverlay(Graphics::Surface &dst) {}
+	/** Debug: scripted-test commands specific to this module. */
+	virtual bool testCommand(const Common::String &cmd, int a, int b) { return false; }
 
 protected:
 	PotatoHeadEngine *_vm;

@@ -45,6 +45,7 @@ public:
 	void mouseMove(const Common::Point &p) override;
 	void drawBackground(Graphics::Surface &dst) override;
 	void drawOverlay(Graphics::Surface &dst) override;
+	bool testCommand(const Common::String &cmd, int a, int b) override;
 
 private:
 	enum {

@@ -218,6 +218,30 @@ void FishGame::drawOverlay(Graphics::Surface &dst) {
 	}
 }
 
+// Debug: "clickfish <n>" clicks with the net centred on fish n,
+// "fishstate" logs every fish.
+bool FishGame::testCommand(const Common::String &cmd, int a, int b) {
+	if (cmd == "clickfish" && a >= 0 && a < kNumFish) {
+		const Fish &f = _fish[a];
+		Common::Point p((f.bounds.left + f.bounds.right) / 2, (f.bounds.top + f.bounds.bottom) / 2);
+		_vm->_mouse = p;
+		click(p);
+		return true;
+	}
+	if (cmd == "netfish" && a >= 0 && a < kNumFish && _state == kStatePlaying) {
+		netFish(a);
+		return true;
+	}
+	if (cmd == "fishstate") {
+		for (uint i = 0; i < kNumFish; i++)
+			debug(1, "fish %2d type %d state %d pos (%d,%d) frame %d", i, _fish[i].type, _fish[i].state,
+			      _fish[i].x, _fish[i].y, _fish[i].frame);
+		debug(1, "remaining %d speed %d selected %d state %d", _remaining, _speed, _selected, _state);
+		return true;
+	}
+	return false;
+}
+
 // ---------------------------------------------------------------------------
 // Setup
 

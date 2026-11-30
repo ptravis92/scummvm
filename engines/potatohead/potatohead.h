@@ -123,6 +123,14 @@ private:
 	void onClick();
 	void update();                   ///< one engine "tick": animate, triggers, render
 	void render();
+	void dumpFrame(const char *tag);
+	void runTestScript();             ///< debug: scripted input from potatohead_test_script
+	Common::Array<Common::String> _testLines;
+	uint _testPos = 0;
+	uint32 _testWaitUntil = 0;
+	Common::Path _dumpDir;
+	uint32 _dumpCounter = 0;
+	uint32 _nextDumpTime = 0;
 	void fade(bool in);
 	void setCursor(uint16 id);
 	void updateCursorVisibility();
