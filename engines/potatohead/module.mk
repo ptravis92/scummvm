@@ -4,8 +4,9 @@ MODULE_OBJS = \
 	console.o \
 	dressup.o \
 	fishgame.o \
-	module.o \
 	metaengine.o \
+	module.o \
+	partsdata.o \
 	potatohead.o \
 	potatoparts.o \
 	resources.o \
