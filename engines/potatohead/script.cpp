@@ -22,6 +22,7 @@
 #include "common/debug.h"
 #include "common/file.h"
 #include "common/textconsole.h"
+#include "graphics/cursorman.h"
 
 #include "potatohead/potatohead.h"
 #include "potatohead/script.h"
@@ -147,6 +148,13 @@ const char *opcodeName(uint16 op) {
 // Scene changes (FUN_10011a78 / FUN_10010d98)
 
 void PotatoHeadEngine::loadScene(uint16 scene) {
+	if (_module) {
+		// Leaving a mini-game by other means (e.g. the debugger): drop it silently
+		delete _module;
+		_module = nullptr;
+		CursorMan.showMouse(true);
+		_cursorId = 0xFFFF;
+	}
 	stopAllSounds();
 	_stage.clear();
 	Common::String name = Common::String::format("SCREEN%02d.BIN", scene + 1);
@@ -549,8 +557,7 @@ bool PotatoHeadEngine::executeOp(const Op &op) {
 		// preload budget: irrelevant on modern machines
 		break;
 	case 0x1F:
-		// FUN_1000c7cc: native mini-game modules are not implemented yet
-		warning("Mini-game module %d (param %d) not implemented, scene %d", lo, hi, _curScene);
+		switchModule(lo, hi);
 		break;
 	default:
 		warning("Unimplemented opcode %02x (%d) in scene %d", op.opcode, arg, _curScene);

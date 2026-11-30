@@ -31,6 +31,7 @@
 #include "graphics/surface.h"
 
 #include "potatohead/detection.h"
+#include "potatohead/module.h"
 #include "potatohead/resources.h"
 #include "potatohead/script.h"
 
@@ -52,6 +53,7 @@ enum {
 };
 
 class PotatoHeadEngine : public Engine {
+	friend class FishGame;
 public:
 	PotatoHeadEngine(OSystem *syst, const ADGameDescription *gameDesc);
 	~PotatoHeadEngine() override;
@@ -108,6 +110,11 @@ private:
 	uint32 _timerBase = 0, _timerStart = 0, _timerLen = 0;
 	int _runDepth = 0;
 
+	// Native mini-game modules (op 1F)
+	Module *_module = nullptr;
+	int _pendingModule = -1;
+	void switchModule(uint id, uint8 param);
+
 	// potatohead.cpp
 	uint32 getTicks() const;
 	void initState();
@@ -132,6 +139,7 @@ private:
 	void stageAdd(uint16 index);     ///< op 16
 	void stageRemove(uint16 index);  ///< op 17
 	void stageAddOrReset(uint16 index); ///< op 3F
+	void stageInsert(Anim *a);       ///< sorted insert, no replacement (FUN_1000930c)
 	void animStart(Anim *a, bool fromStart);
 	void animAdvance(uint32 now);
 	void playAnimSound(Anim *a, bool loop = false);

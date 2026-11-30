@@ -48,6 +48,7 @@ PotatoHeadEngine::PotatoHeadEngine(OSystem *syst, const ADGameDescription *gameD
 }
 
 PotatoHeadEngine::~PotatoHeadEngine() {
+	delete _module;
 	_backBuffer.free();
 }
 
@@ -121,12 +122,18 @@ void PotatoHeadEngine::pollEvents(bool allowInput) {
 		switch (e.type) {
 		case Common::EVENT_MOUSEMOVE:
 			_mouse = e.mouse;
-			if (allowInput)
+			if (_module)
+				_module->mouseMove(_mouse);
+			else if (allowInput)
 				onMouseMove();
 			break;
 		case Common::EVENT_LBUTTONDOWN:
 			_mouse = e.mouse;
-			if (allowInput && !_busy && _cursorHide == 0)
+			if (!allowInput || _busy)
+				break;
+			if (_module)
+				_module->click(_mouse);
+			else if (_cursorHide == 0)
 				onClick();
 			break;
 		default:
@@ -205,6 +212,17 @@ Anim *PotatoHeadEngine::animAt(const Common::Point &p) {
 // Main tick (FUN_10011658)
 
 void PotatoHeadEngine::update() {
+	if (_module) {
+		_module->tick();
+		if (_pendingModule >= 0) {
+			uint m = _pendingModule;
+			_pendingModule = -1;
+			switchModule(m, 0);
+		}
+		render();
+		return;
+	}
+
 	animAdvance(getTicks());
 
 	if (_trigger != 0xFFFF) {
@@ -329,6 +347,32 @@ void PotatoHeadEngine::stageAdd(uint16 index) {
 	}
 }
 
+void PotatoHeadEngine::stageInsert(Anim *a) {
+	uint pos = 0;
+	while (pos < _stage.size() && _stage[pos]->z < a->z)
+		pos++;
+	_stage.insert_at(pos, a);
+}
+
+// Op 1F (FUN_1000c7cc): leave the current module, enter the new one
+void PotatoHeadEngine::switchModule(uint id, uint8 param) {
+	if (_module) {
+		Module *old = _module;
+		_module = nullptr;
+		old->leave();
+		delete old;
+	}
+	if (id == 0)
+		return;
+	_module = createModule(this, id);
+	if (!_module) {
+		warning("Mini-game module %d (param %d) not implemented, scene %d", id, param, _curScene);
+		return;
+	}
+	debugC(1, kDebugScript, "entering module %d", id);
+	_module->init(param);
+}
+
 void PotatoHeadEngine::stageRemove(uint16 index) {
 	for (uint i = 0; i < _stage.size(); i++) {
 		if (_stage[i]->index == index) {
@@ -400,6 +444,8 @@ void PotatoHeadEngine::stopAllSounds() {
 
 void PotatoHeadEngine::render() {
 	_backBuffer.fillRect(Common::Rect(kScreenWidth, kScreenHeight), 0);
+	if (_module)
+		_module->drawBackground(_backBuffer);
 
 	for (auto *a : _stage) {
 		const Frame *f = a->currentFrame();
@@ -423,6 +469,9 @@ void PotatoHeadEngine::render() {
 			}
 		}
 	}
+
+	if (_module)
+		_module->drawOverlay(_backBuffer);
 
 	if (!_busy)
 		_system->copyRectToScreen(_backBuffer.getPixels(), _backBuffer.pitch, 0, 0, kScreenWidth, kScreenHeight);
