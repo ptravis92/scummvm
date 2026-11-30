@@ -404,9 +404,9 @@ bool PotatoHeadEngine::executeOp(const Op &op) {
 	}
 	case 0x29: setVar(hi, lo); break; // FUN_10013b50: vars[hi] = lo
 	case 0x2A:
-		// FUN_10012648(1), (0): reset both slot arrays
-		memset(_slotsA, 0, sizeof(_slotsA));
-		memset(_slotsB, 0, sizeof(_slotsB));
+		// FUN_10012648(1), (0): both Potato Heads back to their default parts
+		resetSlots(1);
+		resetSlots(0);
 		break;
 	case 0x2B:
 		_cursorId = 0xFFFF;

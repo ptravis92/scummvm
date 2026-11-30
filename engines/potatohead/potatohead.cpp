@@ -73,8 +73,8 @@ void PotatoHeadEngine::initState() {
 	memset(_flagsA, 0, sizeof(_flagsA));
 	memset(_flagsB, 0, sizeof(_flagsB));
 	memset(_rndSlots, 0xFF, sizeof(_rndSlots));
-	memset(_slotsA, 0, sizeof(_slotsA));
-	memset(_slotsB, 0, sizeof(_slotsB));
+	resetSlots(1);
+	resetSlots(0);
 	_mode = 0;
 	_trigger = 0xFFFF;
 }
@@ -154,6 +154,11 @@ void PotatoHeadEngine::pollEvents(bool allowInput) {
 				_module->click(_mouse);
 			else if (_cursorHide == 0)
 				onClick();
+			break;
+		case Common::EVENT_LBUTTONUP:
+			_mouse = e.mouse;
+			if (allowInput && !_busy && _module)
+				_module->mouseUp(_mouse);
 			break;
 		default:
 			break;
@@ -371,6 +376,29 @@ void PotatoHeadEngine::stageInsert(Anim *a) {
 	while (pos < _stage.size() && _stage[pos]->z < a->z)
 		pos++;
 	_stage.insert_at(pos, a);
+}
+
+// FUN_10012648: side 1 = Mr. Potato Head (slotsB), side 0 = Mrs. (slotsA)
+void PotatoHeadEngine::resetSlots(int side) {
+	uint16 *s = side ? _slotsB : _slotsA;
+	memset(s, 0, kNumSlots * sizeof(uint16));
+	s[0] = 0x58;
+	s[1] = 0x59;
+	s[2] = 0x5A;
+	if (side == 0) {
+		s[8] = 0x16;
+		s[12] = 0x19;
+		s[7] = 0x18;
+		s[3] = 0x17;
+		s[9] = 0x1A;
+		s[5] = 0x35;
+	} else {
+		s[8] = 0x11;
+		s[12] = 0x14;
+		s[7] = 0x13;
+		s[3] = 0x12;
+		s[9] = 0x15;
+	}
 }
 
 // Op 1F (FUN_1000c7cc): leave the current module, enter the new one

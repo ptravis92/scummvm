@@ -54,6 +54,7 @@ enum {
 
 class PotatoHeadEngine : public Engine {
 	friend class FishGame;
+	friend class PotatoParts;
 public:
 	PotatoHeadEngine(OSystem *syst, const ADGameDescription *gameDesc);
 	~PotatoHeadEngine() override;
@@ -115,6 +116,7 @@ private:
 	Module *_module = nullptr;
 	int _pendingModule = -1;
 	void switchModule(uint id, uint8 param);
+	void resetSlots(int side);       ///< FUN_10012648: default Potato Head parts
 
 	// potatohead.cpp
 	uint32 getTicks() const;

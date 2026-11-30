@@ -6,6 +6,7 @@ MODULE_OBJS = \
 	module.o \
 	metaengine.o \
 	potatohead.o \
+	potatoparts.o \
 	resources.o \
 	script.o
 

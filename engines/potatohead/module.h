@@ -44,6 +44,7 @@ public:
 	virtual void leave() {}
 	virtual void tick() {}
 	virtual void click(const Common::Point &p) {}
+	virtual void mouseUp(const Common::Point &p) {}
 	virtual void mouseMove(const Common::Point &p) {}
 	/** Drawn before the stage (e.g. a custom background). */
 	virtual void drawBackground(Graphics::Surface &dst) {}
