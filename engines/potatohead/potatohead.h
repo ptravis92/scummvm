@@ -109,6 +109,7 @@ private:
 	uint16 _soundAnim = 0xFFFF;
 	uint32 _timerBase = 0, _timerStart = 0, _timerLen = 0;
 	int _runDepth = 0;
+	uint16 _fishGamesPlayed = 0;     ///< module 3, easy mode (0x1002e8ee)
 
 	// Native mini-game modules (op 1F)
 	Module *_module = nullptr;

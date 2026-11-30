@@ -120,9 +120,6 @@ private:
 		const EffectTable *table = nullptr;
 	};
 
-	// Persistent across visits (globals in the original)
-	static uint16 _gamesPlayed;
-
 	uint8 _state = kStateSetup;
 	bool _started = false;
 	bool _ready = false;

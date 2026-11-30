@@ -19,8 +19,6 @@
  *
  */
 
-#include "common/translation.h"
-
 #include "potatohead/metaengine.h"
 #include "potatohead/detection.h"
 #include "potatohead/potatohead.h"
@@ -32,11 +30,6 @@ const char *PotatoHeadMetaEngine::getName() const {
 Common::Error PotatoHeadMetaEngine::createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const {
 	*engine = new PotatoHead::PotatoHeadEngine(syst, desc);
 	return Common::kNoError;
-}
-
-bool PotatoHeadMetaEngine::hasFeature(MetaEngineFeature f) const {
-	return checkExtendedSaves(f) ||
-		(f == kSupportsLoadingDuringStartup);
 }
 
 #if PLUGIN_ENABLED_DYNAMIC(POTATOHEAD)

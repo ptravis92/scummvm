@@ -62,8 +62,6 @@ enum {
 	kVarFishWins = 0x63
 };
 
-uint16 FishGame::_gamesPlayed = 0;
-
 FishGame::FishGame(PotatoHeadEngine *vm) : Module(vm) {
 	for (uint i = 0; i < kNumTypes; i++) {
 		_bowlAnim[i] = nullptr;
@@ -325,8 +323,9 @@ void FishGame::setup() {
 	// Easy mode: the first games start with some pairs already in their bowls
 	uint32 removed = 0;
 	if (easy) {
-		_gamesPlayed++;
-		int n = 3 - (int)_gamesPlayed;
+		// Persists across visits (a global in the original)
+		_vm->_fishGamesPlayed++;
+		int n = 3 - (int)_vm->_fishGamesPlayed;
 		for (int t = kNumTypes - 1; t >= 0; t--) {
 			if (!_typeValid[t]) {
 				n--;

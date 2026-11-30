@@ -35,7 +35,7 @@ const ADGameDescription gameDescriptions[] = {
 		nullptr,
 		AD_ENTRY3s("POTATO.DAT", "b514eee2b8a0152c4551c128920f177b", 175336,
 		           "POTATO.CSR", "6d7afd06dd95309fe86eaf13e30fa574", 82169,
-		           "POTATO.EXE", nullptr, 280064),
+		           "POTATO.EXE", "9fd790b66864584ddc3c41c32ca93f37", 280064),
 		Common::EN_USA,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE | ADGF_CD,

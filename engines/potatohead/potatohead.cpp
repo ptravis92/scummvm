@@ -445,7 +445,9 @@ void PotatoHeadEngine::playAnimSound(Anim *a, bool loop) {
 	_mixer->stopHandle(a->soundHandle);
 	Audio::SeekableAudioStream *raw = Audio::makeRawStream(data, len, rate, Audio::FLAG_UNSIGNED);
 	Audio::AudioStream *as = loop ? Audio::makeLoopingAudioStream(raw, 0) : raw;
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &a->soundHandle, as);
+	// Only background music loops
+	Audio::Mixer::SoundType type = loop ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kSFXSoundType;
+	_mixer->playStream(type, &a->soundHandle, as);
 	debugC(1, kDebugSound, "sound anim %d (%d bytes @ %d Hz)", a->index, len, rate);
 }
 
