@@ -10,6 +10,7 @@ MODULE_OBJS = \
 	potatohead.o \
 	potatoparts.o \
 	resources.o \
+	saveload.o \
 	script.o \
 	solodressup.o
 

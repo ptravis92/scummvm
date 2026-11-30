@@ -21,6 +21,7 @@
 
 #include "potatohead/dressup.h"
 #include "potatohead/fishgame.h"
+#include "potatohead/saveload.h"
 #include "potatohead/solodressup.h"
 #include "potatohead/module.h"
 
@@ -34,6 +35,10 @@ Module *createModule(PotatoHeadEngine *vm, uint id) {
 		return new DressUpGame(vm);
 	case 3:
 		return new FishGame(vm);
+	case 6:
+		return new SaveLoadScreen(vm, false);
+	case 7:
+		return new SaveLoadScreen(vm, true);
 	case 8:
 		return new SoloDressUpGame(vm, true);
 	default:
