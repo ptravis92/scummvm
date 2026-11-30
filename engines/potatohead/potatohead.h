@@ -115,6 +115,8 @@ private:
 	uint16 _fishGamesPlayed = 0;     ///< module 3, easy mode (0x1002e8ee)
 	uint16 _soloOrigin = 0;          ///< module 1: scene to return to (0x1002e850)
 	bool _soloGo = false;            ///< module 1: "go" pressed (0x1002e84c)
+	uint16 _mrsSoloOrigin = 0;       ///< module 8: scene to return to (0x1002ecd4)
+	bool _mrsSoloGo = false;         ///< module 8: "go" pressed (0x1002ecd0)
 
 	// Native mini-game modules (op 1F)
 	Module *_module = nullptr;

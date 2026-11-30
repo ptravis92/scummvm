@@ -29,11 +29,13 @@ namespace PotatoHead {
 Module *createModule(PotatoHeadEngine *vm, uint id) {
 	switch (id) {
 	case 1:
-		return new SoloDressUpGame(vm);
+		return new SoloDressUpGame(vm, false);
 	case 2:
 		return new DressUpGame(vm);
 	case 3:
 		return new FishGame(vm);
+	case 8:
+		return new SoloDressUpGame(vm, true);
 	default:
 		return nullptr;
 	}

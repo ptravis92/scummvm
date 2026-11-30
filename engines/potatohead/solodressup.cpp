@@ -29,69 +29,105 @@
 namespace PotatoHead {
 
 enum {
+	// Module 1 (Mr.)
 	kResTrayFree = 0x3E,
 	kResTrayScene4 = 0x3F,
 	kResTrayScene56 = 0x40,
-	kBtnLeftBack = 0x41,
-	kBtnLeftForward = 0x42,
-	kBtnRightBack = 0x43,
-	kBtnRightForward = 0x44,
-	kBtnExit = 0x45,
-	kBtnGo = 0x46,
-	kBtnExitTop = 0x47,
-	kAnimEyes = 0x20,
-	kAnimPupils = 0x19,
-	kAnimHat = 0x1F,
-	kVarOutfitScore = 0x1A,
+	kMrFirstButton = 0x41,
+	kMrAnimEyes = 0x20,
+	kMrAnimPupils = 0x19,
+	kMrAnimHat = 0x1F,
 	kRndMissionScene4 = 0x14,
-	kRndMissionScene56 = 0x15
+	kRndMissionScene56 = 0x15,
+	// Module 8 (Mrs.)
+	kResMrsTray = 0x36,
+	kMrsFirstButton = 0x37,
+	kMrsAnimEyes = 0x0F,
+	kMrsAnimPupils = 0x1F,
+	kMrsAnimIdle = 0x05,
+	kMrsMissionScene = 30,
+
+	kVarOutfitScore = 0x1A
 };
 
-SoloDressUpGame::SoloDressUpGame(PotatoHeadEngine *vm) : Module(vm), _parts(vm) {
+// Button offsets from _firstButton
+enum {
+	kBtnLeftBack = 0,
+	kBtnLeftForward,
+	kBtnRightBack,
+	kBtnRightForward,
+	kBtnExit,
+	kBtnGo,
+	kBtnExitTop
+};
+
+SoloDressUpGame::SoloDressUpGame(PotatoHeadEngine *vm, bool mrs)
+	: Module(vm), _parts(vm), _mrs(mrs), _side(mrs ? kSideMrs : kSideMr),
+	  _firstButton(mrs ? kMrsFirstButton : kMrFirstButton) {
 }
 
-// FUN_10014908
+uint16 &SoloDressUpGame::origin() {
+	return _mrs ? _vm->_mrsSoloOrigin : _vm->_soloOrigin;
+}
+
+bool &SoloDressUpGame::go() {
+	return _mrs ? _vm->_mrsSoloGo : _vm->_soloGo;
+}
+
+// FUN_10014908 / FUN_1001c29c
 void SoloDressUpGame::init(uint8 param) {
 	// Remember where we came from, unless we're back from the "go" detour
-	if (!_vm->_soloGo)
-		_vm->_soloOrigin = _vm->_prevScene;
-	_vm->_soloGo = false;
+	if (!go())
+		origin() = _vm->_prevScene;
+	go() = false;
 
-	_parts.setMaps(kSoloPartMap, ARRAYSIZE(kSoloPartMap), nullptr, 0);
-	_parts.render(kSideMr);
-	updateEyes(nullptr);
-
-	uint16 origin = _vm->_soloOrigin;
-	if (origin == 4) {
-		_freePlay = false;
-		_parts.setTray(true, kResTrayScene4, ARRAYSIZE(kSoloTrayScene4) / 6, kSoloTrayScene4);
-	} else if (origin == 5 || origin == 6) {
-		_freePlay = false;
-		_parts.setTray(true, kResTrayScene56, ARRAYSIZE(kSoloTrayScene56) / 6, kSoloTrayScene56);
+	if (_mrs) {
+		_parts.setMaps(nullptr, 0, kMrsSoloPartMap, ARRAYSIZE(kMrsSoloPartMap));
+		_parts.render(kSideMrs);
+		updateEyes(nullptr);
+		_freePlay = origin() != kMrsMissionScene;
+		_parts.setTray(true, kResMrsTray, ARRAYSIZE(kMrsSoloTray) / 6, kMrsSoloTray);
 	} else {
-		_freePlay = true;
-		_parts.setTray(true, kResTrayFree, ARRAYSIZE(kSoloTrayFree) / 6, kSoloTrayFree);
+		_parts.setMaps(kSoloPartMap, ARRAYSIZE(kSoloPartMap), nullptr, 0);
+		_parts.render(kSideMr);
+		updateEyes(nullptr);
+		if (origin() == 4) {
+			_freePlay = false;
+			_parts.setTray(true, kResTrayScene4, ARRAYSIZE(kSoloTrayScene4) / 6, kSoloTrayScene4);
+		} else if (origin() == 5 || origin() == 6) {
+			_freePlay = false;
+			_parts.setTray(true, kResTrayScene56, ARRAYSIZE(kSoloTrayScene56) / 6, kSoloTrayScene56);
+		} else {
+			_freePlay = true;
+			_parts.setTray(true, kResTrayFree, ARRAYSIZE(kSoloTrayFree) / 6, kSoloTrayFree);
+		}
 	}
 	_nextIdle = _vm->getTicks() + 1200;
 
-	// This module draws even while the screen is blanked, so it shows at once
+	// These modules draw even while the screen is blanked, so they show at once
 	_vm->_busy = false;
 	_vm->_cursorId = 0xFFFF;
 	_vm->setCursor(0);
 }
 
-// FUN_10014a7c: score the outfit for missions, then return
+// FUN_10014a7c / FUN_1001c3b0: report the outfit to the scene script, then return
 void SoloDressUpGame::leave() {
 	if (_parts.isDragging())
 		CursorMan.showMouse(true);
-	uint8 score = scoreOutfit();
 	if (_vm->shouldQuit())
 		return;
+	uint8 score;
 	RawOp ops[2];
-	memcpy(ops, kSoloOpsExit, sizeof(ops));
+	if (_mrs) {
+		score = _parts.isChanged(kSideMrs, false) ? 2 : 0;
+		memcpy(ops, kMrsOpsExit, sizeof(ops));
+	} else {
+		score = scoreOutfit();
+		memcpy(ops, kSoloOpsExit, sizeof(ops));
+	}
 	ops[1].arg = (kVarOutfitScore << 8) | score;
 	_parts.runOps(ops, 2);
-	_vm->_nextScene = _vm->_soloGo ? 0x17 : _vm->_soloOrigin;
+	_vm->_nextScene = go() ? 0x17 : origin();
 }
 
 // 0 = free play or unchanged, 1 = nothing right, 2 = two or more right,
@@ -101,7 +137,7 @@ uint8 SoloDressUpGame::scoreOutfit() {
 		return 0;
 	const uint16 *s = _vm->_slotsB;
 	bool a = false, b = false, c = false, d = false;
-	if (_vm->_soloOrigin == 4) {
+	if (origin() == 4) {
 		switch (_vm->_rndSlots[kRndMissionScene4]) {
 		case 0: a = s[5] == 0x39; b = s[14] == 0x3A; c = s[4] == 0x3B; break;
 		case 1: a = s[5] == 0x3C; b = s[13] == 0x3D; c = s[3] == 0x3E; break;
@@ -129,23 +165,29 @@ uint8 SoloDressUpGame::scoreOutfit() {
 	return score;
 }
 
-// FUN_10014ec0
+// FUN_10014ec0 / FUN_1001c524: an occasional comment on the outfit
 void SoloDressUpGame::tick() {
 	uint32 now = _vm->getTicks();
 	_vm->animAdvance(now);
-	if (_parts.isDragging() || !_parts.isChanged(kSideMr, true) || now <= _nextIdle)
+	if (_parts.isDragging() || !_parts.isChanged(_side, true) || now <= _nextIdle)
 		return;
 	if (_vm->_rnd.getRandomNumber(99) < 10) {
-		_parts.removeAnim(kAnimHat);
-		_parts.runOps(kSoloOpsIdle, ARRAYSIZE(kSoloOpsIdle));
-		_parts.placePart(kAnimHat, 3);
+		if (_mrs) {
+			_parts.removeAnim(kMrsAnimIdle);
+			_parts.runOps(kMrsOpsIdle, ARRAYSIZE(kMrsOpsIdle));
+			_parts.placePart(kMrsAnimIdle, 0);
+		} else {
+			_parts.removeAnim(kMrAnimHat);
+			_parts.runOps(kSoloOpsIdle, ARRAYSIZE(kSoloOpsIdle));
+			_parts.placePart(kMrAnimHat, 3);
+		}
 		_nextIdle = _vm->getTicks() + 1200;
 	} else {
 		_nextIdle = _vm->getTicks() + 300;
 	}
 }
 
-// FUN_1001502c (mouse down)
+// FUN_1001502c / FUN_1001c690 (mouse down)
 void SoloDressUpGame::click(const Common::Point &p) {
 	uint16 hit = _parts.hitTest(p);
 	if (_parts.isDragging()) {
@@ -156,24 +198,31 @@ void SoloDressUpGame::click(const Common::Point &p) {
 		return;
 	}
 	if (hit == 2) {
-		if (_vm->_slotsB[13] == 0)
-			_parts.runOps(kSoloOpsClickBody, ARRAYSIZE(kSoloOpsClickBody));
+		if (_parts.slots(_side)[13] == 0) {
+			if (_mrs)
+				_parts.runOps(kMrsOpsClickBody, ARRAYSIZE(kMrsOpsClickBody));
+			else
+				_parts.runOps(kSoloOpsClickBody, ARRAYSIZE(kSoloOpsClickBody));
+		}
 		return;
 	}
 	if (hit == 0) {
 		_parts.trayClick(p);
 		return;
 	}
-	if (hit >= kBtnLeftBack && hit <= kBtnExitTop) {
+	if (hit >= _firstButton + kBtnLeftBack && hit <= _firstButton + kBtnExitTop) {
 		_parts.pressButton(hit);
 		return;
 	}
 	_parts.clickPart(hit);
 }
 
-// FUN_100152f8 (mouse up)
+// FUN_100152f8 / FUN_1001c95c (mouse up)
 void SoloDressUpGame::mouseUp(const Common::Point &p) {
-	switch (_parts.releaseButton()) {
+	uint16 b = _parts.releaseButton();
+	if (!b)
+		return;
+	switch (b - _firstButton) {
 	case kBtnLeftBack:
 		_parts.flipTray(true, true);
 		break;
@@ -187,7 +236,7 @@ void SoloDressUpGame::mouseUp(const Common::Point &p) {
 		_parts.flipTray(false, false);
 		break;
 	case kBtnGo:
-		_vm->_soloGo = true;
+		go() = true;
 		finish();
 		break;
 	case kBtnExit:
@@ -199,7 +248,7 @@ void SoloDressUpGame::mouseUp(const Common::Point &p) {
 	}
 }
 
-// FUN_10015168
+// FUN_10015168 / FUN_1001c7cc
 void SoloDressUpGame::mouseMove(const Common::Point &p) {
 	if (!_parts.hoverButton(p) && _parts.isDragging()) {
 		_parts.moveDrag(p);
@@ -207,9 +256,9 @@ void SoloDressUpGame::mouseMove(const Common::Point &p) {
 		return;
 	}
 	uint16 hit = _parts.hitTest(p);
-	if (hit == kBtnExitTop)
+	if (hit == _firstButton + kBtnExitTop)
 		_vm->setCursor(6);
-	else if (hit >= kBtnLeftBack && hit < kBtnExitTop)
+	else if (hit >= _firstButton && hit < _firstButton + kBtnExitTop)
 		_vm->setCursor(1);
 	else
 		_vm->setCursor(0);
@@ -219,15 +268,35 @@ void SoloDressUpGame::drawOverlay(Graphics::Surface &dst) {
 	_parts.draw(dst);
 }
 
-// FUN_10014584: in free play, leaving undoes the outfit (with a comment)
+// FUN_10014584 / FUN_1001bef8: in free play, leaving undoes the outfit
 void SoloDressUpGame::finish() {
-	if (_freePlay && !_vm->_soloGo && _parts.isChanged(kSideMr, false)) {
+	if (_mrs) {
+		if (!go()) {
+			bool changed = _parts.isChanged(kSideMrs, false);
+			if (!_freePlay && !changed) {
+				// Mission: she has to be changed first; stay
+				_parts.runOps(kMrsOpsUnchanged, ARRAYSIZE(kMrsOpsUnchanged));
+				_parts.render(kSideMrs);
+				return;
+			}
+			if (_freePlay && changed) {
+				_vm->_stage.clear();
+				_vm->resetSlots(kSideMrs);
+				_parts.render(kSideMrs);
+				_parts.runOps(kMrsOpsLeaveReset, ARRAYSIZE(kMrsOpsLeaveReset));
+			}
+		}
+		_vm->_pendingModule = 0;
+		return;
+	}
+
+	if (_freePlay && !go() && _parts.isChanged(kSideMr, false)) {
 		bool hat = _vm->_slotsB[kSlotHat] == 0x13;
 		if (hat)
-			_parts.removeAnim(kAnimHat);
+			_parts.removeAnim(kMrAnimHat);
 		_parts.runOps(kSoloOpsLeaveChanged, ARRAYSIZE(kSoloOpsLeaveChanged));
 		if (hat)
-			_parts.placePart(kAnimHat, 3);
+			_parts.placePart(kMrAnimHat, 3);
 		_vm->_stage.clear();
 		_vm->resetSlots(kSideMr);
 		_parts.render(kSideMr);
@@ -236,35 +305,51 @@ void SoloDressUpGame::finish() {
 	_vm->_pendingModule = 0;
 }
 
-// FUN_100146ac: the pupils follow the dragged part
+// FUN_100146ac / FUN_1001c030: the pupils follow the dragged part
 void SoloDressUpGame::updateEyes(const Common::Point *p) {
-	uint16 *sl = _vm->_slotsB;
-	if (sl[kSlotEyes] != 0x11) {
-		_parts.removeAnim(kAnimPupils);
+	uint16 *sl = _parts.slots(_side);
+	uint16 eyesPart = _mrs ? 0x16 : 0x11;
+	uint16 pupilPart = _mrs ? 0x1A : 0x15;
+	uint16 pupilAnim = _mrs ? kMrsAnimPupils : kMrAnimPupils;
+	if (sl[kSlotEyes] != eyesPart) {
+		_parts.removeAnim(pupilAnim);
 		sl[kSlotPupils] = 0;
 		return;
 	}
-	uint16 dir = 0x0D;
-	Anim *eyes = _vm->findStaged(kAnimEyes);
+	uint16 dir = _mrs ? 0x0B : 0x0D;
+	Anim *eyes = _vm->findStaged(_mrs ? kMrsAnimEyes : kMrAnimEyes);
 	if (eyes && eyes->currentFrame() && p) {
 		const Common::Rect &r = eyes->currentFrame()->rect;
 		int16 dx = p->x - (r.left + r.right) / 2;
 		int16 dy = p->y - (r.top + r.bottom) / 2;
 		int16 adx = ABS(dx) < r.width() / 2 ? 0 : ABS(dx);
 		int16 ady = ABS(dy) < r.height() / 2 ? 0 : ABS(dy);
-		if (!adx && !ady)
-			dir = 0x0C;
-		else if (!adx)
-			dir = dy < 0 ? 0 : (dx < 1 ? 6 : 5);
-		else if (!ady)
-			dir = dx < 0 ? 8 : 3;
-		else if (adx < ady)
-			dir = dx < 0 ? (dy < 0 ? 10 : 6) : (dy < 0 ? 1 : 5);
-		else
-			dir = dx < 0 ? (dy < 0 ? 9 : 7) : (dy < 0 ? 2 : 4);
+		if (_mrs) {
+			if (!adx && !ady)
+				dir = 0x0C;
+			else if (!adx)
+				dir = dy < 0 ? 0 : (dy == 0 ? (dx < 1 ? 7 : 5) : 6);
+			else if (!ady)
+				dir = dx < 0 ? 9 : 3;
+			else if (adx < ady)
+				dir = dx < 0 ? (dy < 0 ? 10 : 7) : (dy < 0 ? 1 : 5);
+			else
+				dir = dx < 0 ? (dy < 0 ? 10 : 8) : (dy < 0 ? 2 : 4);
+		} else {
+			if (!adx && !ady)
+				dir = 0x0C;
+			else if (!adx)
+				dir = dy < 0 ? 0 : (dx < 1 ? 6 : 5);
+			else if (!ady)
+				dir = dx < 0 ? 8 : 3;
+			else if (adx < ady)
+				dir = dx < 0 ? (dy < 0 ? 10 : 6) : (dy < 0 ? 1 : 5);
+			else
+				dir = dx < 0 ? (dy < 0 ? 9 : 7) : (dy < 0 ? 2 : 4);
+		}
 	}
-	_parts.placePart(kAnimPupils, dir);
-	sl[kSlotPupils] = 0x15;
+	_parts.placePart(pupilAnim, dir);
+	sl[kSlotPupils] = pupilPart;
 }
 
 } // End of namespace PotatoHead

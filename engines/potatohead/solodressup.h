@@ -28,14 +28,19 @@
 namespace PotatoHead {
 
 /**
- * Module 1 (scene 19, SCREEN20.BIN): dress up Mr. Potato Head from a
- * two-page parts tray. From the midway and most scenes it is free play;
- * from scenes 4, 5 and 6 it is a mission whose outfit is scored on exit.
- * Reimplemented from PPC 0x10014584..0x100153a4.
+ * Dress up one Potato Head from a two-page parts tray.
+ *
+ * Module 1 (scene 19, SCREEN20.BIN, PPC 0x10014584..0x100153a4): Mr. Potato
+ * Head. Free play from most scenes; from scenes 4, 5 and 6 a mission whose
+ * outfit is scored on exit.
+ *
+ * Module 8 (scene 32, SCREEN33.BIN, PPC 0x1001bef8..0x1001c95c): Mrs. Potato
+ * Head. Free play, except from scene 30 where she has to be changed before
+ * leaving.
  */
 class SoloDressUpGame : public Module {
 public:
-	explicit SoloDressUpGame(PotatoHeadEngine *vm);
+	SoloDressUpGame(PotatoHeadEngine *vm, bool mrs);
 
 	void init(uint8 param) override;
 	void leave() override;
@@ -47,11 +52,16 @@ public:
 
 private:
 	PotatoParts _parts;
+	bool _mrs;                  ///< module 8 (Mrs.) instead of module 1 (Mr.)
+	int _side;
+	uint16 _firstButton;        ///< left back, left forward, right back, right forward, exit, go, exit (top)
 	bool _freePlay = true;
 	uint32 _nextIdle = 0;
 
-	void updateEyes(const Common::Point *p); // FUN_100146ac
-	void finish();                           // FUN_10014584
+	uint16 &origin();
+	bool &go();
+	void updateEyes(const Common::Point *p); // FUN_100146ac / FUN_1001c030
+	void finish();                           // FUN_10014584 / FUN_1001bef8
 	uint8 scoreOutfit();                     // FUN_10014a7c
 };
 

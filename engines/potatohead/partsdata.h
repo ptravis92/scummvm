@@ -31,6 +31,7 @@ namespace PotatoHead {
 extern const PartMapEntry kPartMap1[60];
 extern const PartMapEntry kPartMap0[59];
 extern const PartMapEntry kSoloPartMap[64];
+extern const PartMapEntry kMrsSoloPartMap[45];
 
 extern const RawOp kOpsResetMr[4];
 extern const RawOp kOpsUndress[43];
@@ -44,11 +45,17 @@ extern const RawOp kSoloOpsIdle[13];
 extern const RawOp kSoloOpsLeaveChanged[6];
 extern const RawOp kSoloOpsLeaveReset[13];
 extern const RawOp kSoloOpsExit[2];
+extern const RawOp kMrsOpsUnchanged[4];
+extern const RawOp kMrsOpsLeaveReset[2];
+extern const RawOp kMrsOpsClickBody[6];
+extern const RawOp kMrsOpsIdle[3];
+extern const RawOp kMrsOpsExit[2];
 
 extern const TrayItem kDressUpTray[60];
 extern const TrayItem kSoloTrayFree[60];
 extern const TrayItem kSoloTrayScene56[48];
 extern const TrayItem kSoloTrayScene4[48];
+extern const TrayItem kMrsSoloTray[42];
 
 } // End of namespace PotatoHead
 
