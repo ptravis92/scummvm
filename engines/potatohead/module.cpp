@@ -19,6 +19,7 @@
  *
  */
 
+#include "potatohead/dressup.h"
 #include "potatohead/fishgame.h"
 #include "potatohead/module.h"
 
@@ -26,6 +27,8 @@ namespace PotatoHead {
 
 Module *createModule(PotatoHeadEngine *vm, uint id) {
 	switch (id) {
+	case 2:
+		return new DressUpGame(vm);
 	case 3:
 		return new FishGame(vm);
 	default:

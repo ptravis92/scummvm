@@ -2,6 +2,7 @@ MODULE := engines/potatohead
 
 MODULE_OBJS = \
 	console.o \
+	dressup.o \
 	fishgame.o \
 	module.o \
 	metaengine.o \

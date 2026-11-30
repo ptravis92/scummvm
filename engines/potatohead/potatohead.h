@@ -54,6 +54,7 @@ enum {
 
 class PotatoHeadEngine : public Engine {
 	friend class FishGame;
+	friend class DressUpGame;
 	friend class PotatoParts;
 public:
 	PotatoHeadEngine(OSystem *syst, const ADGameDescription *gameDesc);
