@@ -166,7 +166,8 @@ void ActorPlayer::tick() {
 		}
 
 		int r = callback(kActorFrameEnd, i);
-		if (r != 0 && !_vm->findStaged(ac.anim)) {
+		// A callback that dropped the handle keeps the anim as it is
+		if (r != 0 && (!ac.handle || !_vm->findStaged(ac.anim))) {
 			ac.flags &= ~kActorPlaying;
 			continue;
 		}
