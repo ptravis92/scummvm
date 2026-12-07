@@ -19,6 +19,7 @@
  *
  */
 
+#include "potatohead/batting.h"
 #include "potatohead/boardgame.h"
 #include "potatohead/dressup.h"
 #include "potatohead/fishgame.h"
@@ -36,6 +37,8 @@ Module *createModule(PotatoHeadEngine *vm, uint id) {
 		return new DressUpGame(vm);
 	case 3:
 		return new FishGame(vm);
+	case 4:
+		return new BattingGame(vm);
 	case 6:
 		return new SaveLoadScreen(vm, false);
 	case 7:

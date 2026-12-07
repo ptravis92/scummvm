@@ -54,6 +54,7 @@ enum {
 
 class PotatoHeadEngine : public Engine {
 	friend class ActorPlayer;
+	friend class BattingGame;
 	friend class BoardGame;
 	friend class FishGame;
 	friend class DressUpGame;
