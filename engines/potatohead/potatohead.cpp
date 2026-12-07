@@ -361,6 +361,7 @@ void PotatoHeadEngine::stageAdd(uint16 index) {
 		_stage.insert_at(pos, a);
 	}
 
+	a->loaded = true;
 	a->curFrame = 0;
 	a->playing = false;
 	a->held = false;
@@ -376,6 +377,7 @@ void PotatoHeadEngine::stageInsert(Anim *a) {
 	while (pos < _stage.size() && _stage[pos]->z < a->z)
 		pos++;
 	_stage.insert_at(pos, a);
+	a->loaded = true;
 }
 
 // FUN_10012648: side 1 = Mr. Potato Head (slotsB), side 0 = Mrs. (slotsA)

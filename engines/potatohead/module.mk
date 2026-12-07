@@ -1,6 +1,7 @@
 MODULE := engines/potatohead
 
 MODULE_OBJS = \
+	actors.o \
 	console.o \
 	dressup.o \
 	fishgame.o \

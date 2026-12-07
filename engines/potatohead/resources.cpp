@@ -29,6 +29,14 @@
 
 namespace PotatoHead {
 
+void Anim::unload() {
+	frames = origFrames;
+	kind = origKind;
+	curFrame = 0;
+	playing = held = soundStarted = soundLoaded = stopSoundAtEnd = false;
+	loaded = false;
+}
+
 Anim::~Anim() {
 	for (auto &c : cels) {
 		if (c.surface) {
@@ -157,6 +165,9 @@ bool SceneFile::open(const Common::Path &path) {
 			_file.readUint32BE();
 			a->cels.push_back(cel);
 		}
+
+		a->origKind = a->kind;
+		a->origFrames = a->frames;
 
 		debugC(2, kDebugResource, "anim %d kind=%d z=%d frames=%d cels=%d sound=%d",
 		       a->index, a->kind, a->z, frameCount, celCount, a->soundSize);

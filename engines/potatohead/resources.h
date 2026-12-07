@@ -83,6 +83,18 @@ public:
 	uint32 startTime = 0;
 	Audio::SoundHandle soundHandle;
 
+	/**
+	 * The original loads an anim's data when it is first staged and only
+	 * rereads it after FUN_10007a78 frees it; code that moves anims around
+	 * (the actor player) relies on that to get the original positions back.
+	 */
+	bool loaded = false;
+	uint16 origKind = kAnimStatic;
+	Common::Array<Frame> origFrames;
+
+	/** FUN_10007a78: forget runtime changes, as if reread from disk. */
+	void unload();
+
 	const Frame *currentFrame() const {
 		return curFrame < frames.size() ? &frames[curFrame] : nullptr;
 	}
