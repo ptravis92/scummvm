@@ -23,6 +23,7 @@
 #include "potatohead/boardgame.h"
 #include "potatohead/dressup.h"
 #include "potatohead/fishgame.h"
+#include "potatohead/piecontest.h"
 #include "potatohead/saveload.h"
 #include "potatohead/solodressup.h"
 #include "potatohead/module.h"
@@ -39,6 +40,8 @@ Module *createModule(PotatoHeadEngine *vm, uint id) {
 		return new FishGame(vm);
 	case 4:
 		return new BattingGame(vm);
+	case 5:
+		return new PieContest(vm);
 	case 6:
 		return new SaveLoadScreen(vm, false);
 	case 7:

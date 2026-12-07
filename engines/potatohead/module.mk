@@ -10,6 +10,7 @@ MODULE_OBJS = \
 	metaengine.o \
 	module.o \
 	partsdata.o \
+	piecontest.o \
 	potatohead.o \
 	potatoparts.o \
 	resources.o \
