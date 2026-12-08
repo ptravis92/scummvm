@@ -579,22 +579,22 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 		_audio.playEffect(32, 80);
 		break;
 	}
-	case 464: { // Willy enters the analysis laboratory.
+	case 464: // Willy enters the analysis laboratory.
+		// Native 0x45b7d6 puts the open door behind Willy's walking frames.
+		_actionAnimation.draw(_background, 12, 0, 0);
 		beginRoomAnimationRange(465, 16, 216, 179, 215, false);
-		const byte door[] = {12};
-		setRoomAnimationOverlay(4, 13, door, ARRAYSIZE(door));
 		break;
-	}
 	case 465: // Close the security door behind Willy.
 		beginRoomAnimationRange(466, 4, 13, 12, 0, false);
 		_audio.playEffect(32, 80);
 		break;
 	case 466: // React to Willy entering the code.
+		_actionAnimation.draw(_background, 0, 0, 0);
 		updateCamera();
 		if (_museum.sawCode == 1) {
 			say(38, 2);
 		} else {
-			walkTo(Common::Point(1474, 312), 5, true);
+			walkTo(Common::Point(1474, 312), 5, false, true);
 			deferMuseumAction(475);
 		}
 		updateMaps();
@@ -676,7 +676,8 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 			error("Cannot restore Runaway telephone background");
 		}
 		say(15, 4);
-		walkTo(Common::Point(1440, 271), 7, true);
+		// The reserved route goes around the wall to Brian's hiding place.
+		walkTo(Common::Point(1440, 271), 7, false, true);
 		deferMuseumAction(460);
 		break;
 	case 337: // Show the varnished keypad.
@@ -741,7 +742,8 @@ void Scene4060::finishCustomFilm() {
 		beginRoomAnimation(474, 13, 27, kPhoneHangupFrames, ARRAYSIZE(kPhoneHangupFrames), true, 60);
 		break;
 	case kMuseumExitFilm:
-		leaveMuseumRoom(4100, Common::Point(141, 468));
+		// Native 0x468bba starts the next scene at the scanner, facing north.
+		leaveMuseumRoom(4100, Common::Point(906, 470), 0);
 		break;
 	default:
 		break;
@@ -798,7 +800,7 @@ void Scene4060::setupActorDepth(RunawayActor::RenderParams &params) const {
 }
 
 bool Scene4060::usesAlternateActor() const {
-	return false;
+	return _game == kRunawayFullGame;
 }
 
 int Scene4060::sceneViewportYOffset() const {

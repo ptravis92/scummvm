@@ -21,12 +21,12 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 
 #include "ngi/interaction.h"
@@ -72,7 +72,7 @@ int sceneHandler36(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

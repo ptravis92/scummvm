@@ -23,14 +23,14 @@
 
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/messages.h"
-#include "ngi/floaters.h"
+#include "ngi/fullpipe/floaters.h"
 #include "ngi/behavior.h"
 
 namespace NGI {
@@ -39,7 +39,7 @@ void scene05_initScene(Scene *sc) {
 	debugC(1, kDebugSceneLogic, "scene05_initScene()");
 
 #if 0
-	Inventory *inv = getGameLoaderInventory();
+	Inventory2 *inv = getGameLoaderInventory();
 	inv->addItem(ANI_INV_BOX, 1);
 	inv->recalcItemPos();
 #endif
@@ -364,11 +364,11 @@ int sceneHandler05(Command *ex) {
 		{
 			int res = 0;
 			if (g_ngi->_aniMan2) {
-				if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
-					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
+				if (g_ngi->_aniMan2->pivotX() < g_ngi->_sceneRect.left + 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.left - 300;
 
-				if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
-					g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
+				if (g_ngi->_aniMan2->pivotX() > g_ngi->_sceneRect.right - 200)
+					g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.right + 300;
 
 				res = 1;
 			}

@@ -21,11 +21,11 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 #include "ngi/input.h"
 
@@ -91,7 +91,7 @@ int sceneHandlerDbgMenu(Command *ex) {
 		obj = sceneHandlerDbgMenu_getObjectAtXY(mx, my);
 		if (obj && canInteractAny(nullptr, obj, -3) ) {
 			g_vars->selector->_flags |= 4;
-			g_vars->selector->setPos(obj->_x, obj->_y);
+			g_vars->selector->setPos(obj->pivotX(), obj->pivotY());
 			g_ngi->_cursorId = PIC_CSR_DEFAULT;
 			g_ngi->setCursor(PIC_CSR_DEFAULT);
 			return 0;

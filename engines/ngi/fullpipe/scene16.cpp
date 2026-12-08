@@ -21,12 +21,12 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 
 #include "ngi/interaction.h"
@@ -236,7 +236,7 @@ void sceneHandler16_startLaugh() {
 	mq->setFlags(mq->getFlags() | 1);
 	mq->run(nullptr);
 
-	g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->setSubVarAsInt(sO_DudeSwinged, 0);
+	g_ngi->setState(sO_DudeSwinged, 0);
 
 	g_vars->scene16_girlIsLaughing = true;
 }
@@ -296,7 +296,7 @@ void sceneHandler16_drink() {
 }
 
 void sceneHandler16_onMugClick() {
-	if (abs(310 - g_ngi->_aniMan->_x) >= 1 || abs(449 - g_ngi->_aniMan->_y) >= 1
+	if (abs(310 - g_ngi->_aniMan->pivotX()) >= 1 || abs(449 - g_ngi->_aniMan->pivotY()) >= 1
 		|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 310, 449, 1, ST_MAN_RIGHT);
 
@@ -448,7 +448,7 @@ int sceneHandler16(Command *cmd) {
 
 	case kMsgUpdate:
 		if (g_ngi->_aniMan2) {
-			int x = g_ngi->_aniMan2->_x;
+			int x = g_ngi->_aniMan2->pivotX();
 
 			if (x < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = x - 300 - g_ngi->_sceneRect.left;

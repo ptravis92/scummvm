@@ -24,6 +24,7 @@
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene5100.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -50,6 +51,19 @@ const byte kStudFrames[] = {
 
 // The four throws reuse different ranges of the can animation.
 const byte kCanThrows[][2] = {{0, 19}, {21, 40}, {42, 71}, {72, 88}};
+
+struct StudSound {
+	uint16 step;
+	uint16 cue;
+	byte volume;
+	int16 x;
+};
+
+// Native 0x48f440 plays these during Stud's idle loop; step 229 is his can landing in the barrel.
+const StudSound kStudSounds[] = {
+	{12, 41, 80, 500}, {26, 40, 85, 500}, {55, 47, 90, 512}, {96, 46, 85, 450},
+	{166, 47, 90, 512}, {208, 42, 85, 512}, {229, 45, 100, 990}
+};
 
 const RunawayHotspot kHotspots[] = {
 	{0, 0, 0, {0, 0}, {0, 0}, {0, 0}},
@@ -174,6 +188,10 @@ byte Scene5100::actorWalkZone() const {
 }
 
 float Scene5100::actorHeight() const {
+	if (_position.x < 480 && _position.y < 450)
+		return 385;
+	if (_position.y > 550)
+		return 455;
 	return _position.y * 0.668016195f + 87.591095f;
 }
 
@@ -722,6 +740,10 @@ void Scene5100::updateStud(uint32 delta) {
 			}
 		} else {
 			_studStep = (_studStep + 1) % ARRAYSIZE(kStudFrames);
+			for (uint i = 0; i < ARRAYSIZE(kStudSounds); ++i) {
+				if (_studStep == kStudSounds[i].step)
+					_audio.playEffectAt(kStudSounds[i].cue, Common::Point(kStudSounds[i].x, 200), kStudSounds[i].volume);
+			}
 			// Native 0x48f440 gives Stud a chance to speak after drinking or throwing.
 			if ((_studStep == 129 || _studStep == 259) && !speaking() && !_roomAction && !_random.getRandomBit()) {
 				startHangarSpeech(_studStep == 129 ? 91 : 92, _random.getRandomNumber(2));
@@ -740,7 +762,7 @@ void Scene5100::startHangarSpeech(uint16 cue, byte variation) {
 }
 
 void Scene5100::showHangarSpeechLine() {
-	_hangarSpeech.start(Common::U32String(_text.largeTextRecord(_hangarCue.textRecordId + _hangarLine), Common::kDos850),
+	_hangarSpeech.start(Common::U32String(_text.largeTextRecord(_hangarCue.textRecordId + _hangarLine), _strings.codePage()),
 		_hangarCue.voiceSampleId + _hangarLine, false, _now, _speechColors[1]);
 }
 

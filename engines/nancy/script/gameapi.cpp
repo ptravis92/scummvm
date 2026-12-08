@@ -1076,9 +1076,14 @@ static int saveGetScreenshotNames(lua_State *L) {
 	return 1;
 }
 
-// Save:Game(name), which saves the game under a name of the scripts' choosing
+// Save:Game(key), which saves the game under the autotext of the key. The second
+// chances load it by the same key, through Message:Send: Nancy19 scene 3192.
 static int saveGame(lua_State *L) {
-	const char *name = luaL_checkstring(L, 2);
+	const char *key = luaL_checkstring(L, 2);
+	Common::String name;
+	if (!findText(key, name)) {
+		return luaL_error(L, "Save game autotext reference '%s' does not exist", key);
+	}
 
 	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
 	if (ui) {
@@ -2073,13 +2078,18 @@ static int findCharacter(const char *name) {
 	return -1;
 }
 
-// The character named by an optional argument
+// The character named by an optional argument. An empty name also means the
+// one being played: Nancy19 scene 2622 passes "".
 static uint checkCharacter(lua_State *L, int index) {
 	if (lua_gettop(L) < index) {
 		return g_nancy->getPlayerCharacter();
 	}
 
 	const char *name = luaL_checkstring(L, index);
+	if (!*name) {
+		return g_nancy->getPlayerCharacter();
+	}
+
 	const int character = findCharacter(name);
 	if (character < 0) {
 		luaL_error(L, "Invalid player %s", name);
@@ -2124,6 +2134,10 @@ static int playerAddInventoryItem(lua_State *L) {
 static int playerRemoveInventoryItem(lua_State *L) {
 	const int16 itemID = checkInventoryItem(L, 2);
 	const uint character = checkCharacter(L, 3);
+
+	if (character == g_nancy->getPlayerCharacter()) {
+		NancySceneState.getStreams().dropViewedItem(itemID);
+	}
 
 	NancySceneState.removeItemFromCharacterInventory(character, itemID);
 	return 0;

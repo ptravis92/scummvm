@@ -21,19 +21,20 @@
 
 #include "ngi/ngi.h"
 
+#include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/scene.h"
 #include "ngi/input.h"
 #include "ngi/statics.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
-#include "ngi/constants.h"
-#include "ngi/scenes.h"
-#include "ngi/floaters.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/scenes.h"
+#include "ngi/fullpipe/floaters.h"
 
 namespace NGI {
 
-Inventory *getGameLoaderInventory() {
+Inventory2 *getGameLoaderInventory() {
 	return &g_ngi->_gameLoader->_inventory;
 }
 
@@ -231,7 +232,8 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 
 	g_ngi->_currentScene = scene;
 	if (xmlEntrances) {
-		if (entrance->_queueId && !runQueue(entrance->_queueId, 0))
+		// CScene::Entrance (1225FA)
+		if (entrance->_queueId && !scene->runQueue(entrance->_queueId, 2, true))
 			return false;
 		debugC(1, kDebugSceneLogic, "Entered scene %d through entrance %d, queue %d", sceneId, entranceId, entrance->_queueId);
 		return true;
@@ -496,6 +498,7 @@ void GameLoader::applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo) {
 				PictureObject *pictNew = new PictureObject(pict);
 
 				sc->_pictureObjects.push_back(pictNew);
+				sc->renderableAdded(pictNew);
 				pictNew->setPicAniInfo(info);
 				continue;
 			}
@@ -582,10 +585,21 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 }
 
 bool GameLoader::updateContent(int counterdiff) {
+	// CGame::UpdateContent (FCB24) starts with CSoundManager::Update
+	if (g_ngi->_gameVersion >= 201509)
+		g_ngi->_soundManager.update();
 	if (g_ngi->_currentScene) {
-		bool changed = g_ngi->_currentScene->update(counterdiff);
 		if (g_ngi->_gameVersion >= 201509)
+			_inputController->update(counterdiff);
+		// CGame::UpdateContent: the scene on top of the stack
+		bool changed = (g_ngi->_gameVersion >= 201509 ? g_ngi->getCurrentScene() : g_ngi->_currentScene)->update(counterdiff);
+		if (g_ngi->_gameVersion >= 201509) {
+			// the inventory is updated when it is enabled
+			if (g_ngi->isInventoryEnabled())
+				changed |= g_ngi->_inventory->update(counterdiff);
+			g_ngi->debugger().update(counterdiff);
 			return changed;
+		}
 
 		_exCommand._cmd = kCmdMessage;
 		_updateCounter++;

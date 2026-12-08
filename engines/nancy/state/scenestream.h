@@ -74,7 +74,7 @@ struct StreamFlags {
 	byte lifetime = kIndependent;
 	bool capturesInput = false;	// the streams after this one get no input
 	bool runsFirst = false;		// put in front of the running streams
-	bool restartsParent = false;	// Resorting to Danger: the stream that began it starts its scene over when it ends
+	bool restartsParent = false;	// the stream that began it starts its scene over when it ends
 	int32 zOffset = 0;			// added to the z order of everything the stream draws
 
 	// Nancy26
@@ -119,6 +119,11 @@ public:
 	void end() { _isEnded = true; }
 	bool isEnded() const { return _isEnded; }
 	bool hasNextScene() const { return _hasNextScene; }
+
+	// Nancy17 to Nancy25: whether the item that a stream named after it shows
+	// goes back into the inventory when the stream ends
+	bool isViewedItemReturned() const { return _isViewedItemReturned; }
+	void dropViewedItem() { _isViewedItemReturned = false; }
 
 	// Nancy20: lets the records of the scene know that it is being left
 	void endScene();
@@ -198,6 +203,7 @@ private:
 	uint16 _nextFrameID = 0;
 
 	bool _isEnded = false;
+	bool _isViewedItemReturned = true;
 };
 
 // The streams running next to the main one. Where a stream gets named, no name
@@ -206,6 +212,10 @@ class SceneStreamManager {
 public:
 	void begin(const Common::String &name, const Common::String &sceneName, uint16 frameID, const StreamFlags &flags);
 	void end(const Common::String &name);
+
+	// Nancy19: taking away an item while it is being looked at ends the stream
+	// that shows it, and the item doesn't come back
+	void dropViewedItem(int16 itemID);
 
 	// Loads the scene a stream that was just begun starts with right away,
 	// instead of with the next frame

@@ -21,11 +21,13 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/constants.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
+#include "ngi/saveext.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 
@@ -38,9 +40,8 @@
 
 namespace NGI {
 
-// Frees a GameVar tree that was loaded from a savegame. Only the links to the children (_subVars, _nextVarObj)
-// can be trusted: the links back to the parent and the previous sibling of savegames written by ScummVM point to
-// the wrong objects (see MfcArchive::writeObject), so the destructor must not follow them.
+// Frees a GameVar tree loaded from a savegame. Only the links to the children can be trusted: the
+// parent and previous sibling links of ScummVM savegames are wrong (see MfcArchive::writeObject)
 static void deleteLoadedVars(GameVar *var) {
 	GameVar *child = var->_subVars;
 
@@ -83,15 +84,37 @@ bool GameLoader::readSavegame(const char *fname) {
 	Common::Array<byte> data(header.encSize);
 	saveFile->read(data.data(), header.encSize);
 
+	// the XML projects write no map table, but an extension block (see SaveExtension)
+	const bool xmlProject = g_ngi->usesXMLProject();
 	Common::Array<byte> map(800);
-	saveFile->read(map.data(), 800);
+	if (!xmlProject)
+		saveFile->read(map.data(), 800);
+
+	SaveExtension extension;
+	bool hasExtension = false;
+	{
+		// the footer is found by the pointer in the last four bytes
+		const uint32 extensionPos = saveFile->pos();
+		saveFile->seek(-4, SEEK_END);
+		const uint32 footerPos = saveFile->readUint32LE();
+		saveFile->seek(extensionPos, SEEK_SET);
+		if (footerPos > extensionPos)
+			hasExtension = extension.read(*saveFile, footerPos - extensionPos);
+		saveFile->seek(extensionPos, SEEK_SET);
+	}
+
+	// a save of another engine version is refused, the save names cannot clash
+	if (hasExtension && extension._gameVersion != (uint32)g_ngi->_gameVersion) {
+		warning("The save was made by the engine version %u, this one is %d", extension._gameVersion, g_ngi->_gameVersion);
+		return false;
+	}
 
 	ExtendedSavegameHeader header2;
 	if (MetaEngine::readSavegameHeader(saveFile.get(), &header2)) {
 		g_ngi->setTotalPlayTime(header2.playtime * 1000);
 	}
 
-	{
+	if (!xmlProject) {
 		Common::MemoryReadStream tempStream(map.data(), 800, DisposeAfterUse::NO);
 		MfcArchive temp(&tempStream);
 
@@ -121,9 +144,10 @@ bool GameLoader::readSavegame(const char *fname) {
 	}
 
 	addVar(var, v);
-	// The values are merged into the live tree, the loaded one is not needed any more (the original frees it too)
+	// the values are merged into the live tree, the loaded one goes (as in the original)
 	if (var)
 		deleteLoadedVars(var);
+
 
 	getGameLoaderInventory()->loadPartial(archive);
 
@@ -147,6 +171,10 @@ bool GameLoader::readSavegame(const char *fname) {
 		_sc2array[i]._isLoaded = false;
 	}
 
+	// XML projects: the objects are in CStateManager (the GameVar is its mirror), the rest in sections
+	if (xmlProject)
+		return g_ngi->readSaveSections(hasExtension ? &extension : nullptr, v);
+
 	getGameLoaderInventory()->recalcItemPos();
 
 	PreloadItem preloadItem;
@@ -169,6 +197,9 @@ bool GameLoader::readSavegame(const char *fname) {
 		}
 
 		clearGlobalMessageQueueList1();
+		// CSettings::Load: StopAllQueues of the scene of the stack
+		if (g_ngi->_gameVersion >= 201509 && g_ngi->_currentScene)
+			g_ngi->_currentScene->stopAllQueues();
 
 		if (g_ngi->_currentScene)
 			unloadScene(g_ngi->_currentScene->_sceneId);
@@ -235,19 +266,19 @@ bool NGIEngine::loadGam(const char *fname, int scene) {
 
 	addMessageHandlerByIndex(global_messageHandler1, 0, 4);
 
-	_inventory = getGameLoaderInventory();
+	_inventory2 = getGameLoaderInventory();
 
 	if (isDemo() && getLanguage() == Common::RU_RUS) {
-		_inventory->addItem(ANI_INV_HAMMER, 1);
+		_inventory2->addItem(ANI_INV_HAMMER, 1);
 	} else {
-		_inventory->setItemFlags(ANI_INV_MAP, 0x10003);
-		_inventory->addItem(ANI_INV_MAP, 1);
+		_inventory2->setItemFlags(ANI_INV_MAP, 0x10003);
+		_inventory2->addItem(ANI_INV_MAP, 1);
 	}
 
-	_inventory->recalcItemPos();
+	_inventory2->recalcItemPos();
 
-	for (uint i = 0; i < _inventory->getScene()->_pictureObjects.size(); i++)
-		_inventory->getScene()->_pictureObjects[i]->_picture->MemoryObject::load();
+	for (uint i = 0; i < _inventory2->getScene()->_pictureObjects.size(); i++)
+		_inventory2->getScene()->_pictureObjects[i]->_picture->MemoryObject::load();
 
 	// _sceneSwitcher = doSetScene; // substituted with direct call
 	_gameLoader->_preloadCallback = preloadCallback;

@@ -21,12 +21,12 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 
 #include "ngi/interaction.h"
@@ -341,7 +341,7 @@ int sceneHandler13(Command *cmd) {
 			int x;
 
 			if (g_ngi->_aniMan2) {
-				x = g_ngi->_aniMan2->_x;
+				x = g_ngi->_aniMan2->pivotX();
 				g_vars->scene13_dudeX = x;
 
 				if (x < g_ngi->_sceneRect.left + 200)

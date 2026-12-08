@@ -63,11 +63,23 @@ const char *const kTextKeys[] = {
 	"interface.stoneOfLight", "interface.makeshiftMortar", "interface.steamOutletLever",
 	"interface.pressureWheel", "interface.makeshiftMiningTool", "interface.hotScalpel",
 	"interface.openPods", "interface.putPlanIntoAction", "interface.goTo",
-	"interface.videoDefinition", "interface.high", "interface.low"
+	"interface.videoDefinition", "interface.high", "interface.low",
+	"teaser.brianReturns", "teaser.comingSoon"
 };
 static_assert(ARRAYSIZE(kTextKeys) == RunawayStrings::kTextCount, "Runaway text keys must match TextId");
 
 } // End of anonymous namespace
+
+Common::CodePage RunawayStrings::codePage(Common::Language language) {
+	switch (language) {
+	case Common::CS_CZE:
+	case Common::HU_HUN:
+	case Common::PL_POL:
+		return Common::kDos852;
+	default:
+		return Common::kDos850;
+	}
+}
 
 bool RunawayStrings::load() {
 	_text.clear();
@@ -77,6 +89,9 @@ bool RunawayStrings::load() {
 	}
 	const char *language = nullptr;
 	switch (_language) {
+	case Common::CS_CZE:
+		language = "cs";
+		break;
 	case Common::DE_DEU:
 		language = "de";
 		break;
@@ -85,6 +100,15 @@ bool RunawayStrings::load() {
 		break;
 	case Common::ES_ESP:
 		language = "es";
+		break;
+	case Common::HU_HUN:
+		language = "hu";
+		break;
+	case Common::IT_ITA:
+		language = "it";
+		break;
+	case Common::PL_POL:
+		language = "pl";
 		break;
 	default:
 		break;

@@ -21,12 +21,12 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 
 #include "ngi/interaction.h"
@@ -43,7 +43,7 @@ struct Hanger {
 
 void scene09_setupGrit(Scene *sc) {
 	if (g_vars->scene09_grit->_statics->_staticsId == ST_GRT9_GRIT) {
-		if (!getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN)) {
+		if (!(g_ngi->usesXMLProject() ? g_ngi->_inventory->getItemByName("ANI_INV_COIN")->_counter : getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN))) {
 			if (g_ngi->getStateId(sO_CoinSlot_1) == g_ngi->getStateValue(sO_CoinSlot_1, sO_Empty)
 				&& (g_vars->swallowedEgg1->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg2->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg3->_value.intValue == ANI_INV_EGGBOOT)) {
 				Scene *oldsc = g_ngi->_currentScene;
@@ -89,7 +89,7 @@ void scene09_initScene(Scene *sc) {
 	for (int x = 75; x < 300; x += 75) {
 		AniObject *ani = new AniObject(hanger);
 
-		ani->show1(x + hanger->_x, hanger->_y, MV_VSN_CYCLE2, 0);
+		ani->show1(x + hanger->pivotX(), hanger->pivotY(), MV_VSN_CYCLE2, 0);
 		sc->addAni(ani, 1);
 
 		hng = new Hanger;
@@ -188,15 +188,15 @@ void sceneHandler09_spitterClick() {
 		PicAniInfo info;
 
 		g_vars->scene09_spitter->getPicAniInfo(info);
-		g_vars->scene09_spitter->_messageQueueId = 0;
+		g_vars->scene09_spitter->resetQueue();
 		g_vars->scene09_spitter->setStatic(ST_PLV_SIT);
 
-		int x = g_vars->scene09_spitter->_x - 10;
-		int y = g_vars->scene09_spitter->_y + 145;
+		int x = g_vars->scene09_spitter->pivotX() - 10;
+		int y = g_vars->scene09_spitter->pivotY() + 145;
 
 		g_vars->scene09_spitter->setPicAniInfo(info);
 
-		if (ABS(x - g_ngi->_aniMan->_x) > 1 || ABS(y - g_ngi->_aniMan->_y) > 1) {
+		if (ABS(x - g_ngi->_aniMan->pivotX()) > 1 || ABS(y - g_ngi->_aniMan->pivotY()) > 1) {
 			MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, y, 1, ST_MAN_UP);
 
 			if (mq) {
@@ -264,7 +264,7 @@ void sceneHandler09_showBall() {
 
 		g_vars->scene09_flyingBalls.insert_at(0, ani);
 
-		ani->show1(g_ngi->_aniMan->_x + 94, g_ngi->_aniMan->_y - 162, MV_BALL9_EXPLODE, 0);
+		ani->show1(g_ngi->_aniMan->pivotX() + 94, g_ngi->_aniMan->pivotY() - 162, MV_BALL9_EXPLODE, 0);
 	}
 }
 
@@ -349,9 +349,9 @@ void sceneHandler09_checkHangerCollide() {
 	for (uint b = 0; b < g_vars->scene09_flyingBalls.size(); b++) {
 		AniObject *ball = g_vars->scene09_flyingBalls[b];
 
-		int newx = ball->_x + 5;
+		int newx = ball->pivotX() + 5;
 
-		ball->setPos(newx, ball->_y);
+		ball->setPos(newx, ball->pivotY());
 
 		if (newx <= 1398 || g_vars->scene09_flyingBall) {
 			if (g_vars->scene09_gulperIsPresent)
@@ -372,7 +372,7 @@ void sceneHandler09_checkHangerCollide() {
 		for (int i = 0; i < g_vars->scene09_numMovingHangers; i++) {
 			for (int j = 0; j < 4; j++) {
 				int x1 = newx + g_vars->scene09_hangerOffsets[j].x;
-				int y1 = ball->_y + g_vars->scene09_hangerOffsets[j].y;
+				int y1 = ball->pivotY() + g_vars->scene09_hangerOffsets[j].y;
 
 				// Check 2 pixels to compensate cord width
 				hit = g_vars->scene09_hangers[i]->ani->hit(x1, y1)
@@ -471,9 +471,9 @@ int sceneHandler09(Command *cmd) {
 			int res = 0;
 
 			if (g_ngi->_aniMan2) {
-				int x = g_ngi->_aniMan2->_x;
+				int x = g_ngi->_aniMan2->pivotX();
 
-				g_vars->scene09_dudeY = g_ngi->_aniMan2->_y;
+				g_vars->scene09_dudeY = g_ngi->_aniMan2->pivotY();
 
 				if (x < g_ngi->_sceneRect.left + 200)
 					g_ngi->_currentScene->_x = x - g_ngi->_sceneRect.left - 300;

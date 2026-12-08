@@ -21,22 +21,22 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/objectnames.h"
-#include "ngi/constants.h"
+#include "ngi/fullpipe/objectnames.h"
+#include "ngi/fullpipe/constants.h"
 
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
-#include "ngi/scenes.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
 
 #include "ngi/interaction.h"
 #include "ngi/behavior.h"
-#include "ngi/floaters.h"
+#include "ngi/fullpipe/floaters.h"
 
 
 namespace NGI {
 
-// Android timers are milliseconds, 83 ms per Windows tick (CSc02Controller: 8300 * rand + 12450 and 41500 * rand + 83000).
+// Android timers are ms, 83 per Windows tick (8300 * rand + 12450, 41500 * rand + 83000)
 static int scene02_randomDelay(int rangeTicks, int baseTicks) {
 	const int scale = g_ngi->isAndroidFullPipe() ? 83 : 1;
 	return rangeTicks * scale * g_ngi->_rnd.getRandomNumber(32767) / 32767 + baseTicks * scale;
@@ -106,11 +106,11 @@ int sceneHandler02(Command *ex) {
 	case kMsgUpdate:
 		// Android: CFPController scrolls, Scene::update drives behaviors and audio.
 		if (g_ngi->_aniMan2 && !g_ngi->isAndroidFullPipe()) {
-			if (g_ngi->_aniMan2->_x < g_ngi->_sceneRect.left + 200)
-				g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.left - 300;
+			if (g_ngi->_aniMan2->pivotX() < g_ngi->_sceneRect.left + 200)
+				g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.left - 300;
 
-			if (g_ngi->_aniMan2->_x > g_ngi->_sceneRect.right - 200)
-				g_ngi->_currentScene->_x = g_ngi->_aniMan2->_x - g_ngi->_sceneRect.right + 300;
+			if (g_ngi->_aniMan2->pivotX() > g_ngi->_sceneRect.right - 200)
+				g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.right + 300;
 
 			res = 1;
 		}

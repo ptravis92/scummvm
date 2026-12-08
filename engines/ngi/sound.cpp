@@ -20,11 +20,14 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/soundmanager.h"
 
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlnode.h"
 #include "ngi/messages.h"
 #include "ngi/statics.h"
 
@@ -82,14 +85,16 @@ Sound::Sound() :
 	_handle(new Audio::SoundHandle()),
 	_objectId(0) {}
 
-Sound::Sound(int id, const Common::Path &path, int flags) : Sound() {
-	_id = id;
-	_flags = flags;
-	_memfilename = path;
+// CSound::CSound (124A5C)
+Sound::Sound(const XmlNode &node, int sceneId) : Sound() {
+	_id = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
+	_flags = node.attrInt("flags", 0);
+	_memfilename = PathManager::makeSoundPath(sceneId, node.attrStr("file", ""), (_flags & kSpeech) != 0);
+	g_ngi->_soundManager.addSound(this);
 }
 
-void SoundList::addSound(int id, const Common::Path &path, int flags) {
-	_soundItems.emplace_back(new Sound(id, path, flags));
+void SoundList::addSound(Sound *sound) {
+	_soundItems.emplace_back(sound);
 }
 
 void SoundList::stopByCreator(int objectId) {
@@ -100,8 +105,146 @@ void SoundList::stopByCreator(int objectId) {
 }
 
 Sound::~Sound() {
+	if (g_ngi)
+		g_ngi->_soundManager.removeSound(this);
 	unload();
 	delete _handle;
+}
+
+void SoundManager::addSound(Sound *sound) {
+	_sounds.push_back(sound);
+}
+
+void SoundManager::removeSound(Sound *sound) {
+	for (uint i = 0; i < _sounds.size(); i++) {
+		if (_sounds[i] == sound) {
+			_sounds.remove_at(i);
+			return;
+		}
+	}
+}
+
+// the map of the original is by id and keeps the first sound added
+Sound *SoundManager::getSound(int id) const {
+	for (Sound *sound : _sounds) {
+		if (sound->getId() == id)
+			return sound;
+	}
+	return nullptr;
+}
+
+// CSoundManager::Play (1253E8)
+void SoundManager::play(int soundId, int loop, float volume, float pan, int creator) {
+	if (Sound *sound = getSound(soundId))
+		sound->play(loop, creator, volume, pan, 0);
+}
+
+// CSoundManager::PlayInScene (125428): an unknown id does nothing
+void SoundManager::playInScene(int sceneId, int soundId, int loop, float volume, float pan, int creator) {
+	if (Sound *sound = getSound(soundId))
+		sound->play(loop, creator, volume, pan, sceneId);
+}
+
+// CSoundManager::IsPlayed (12519E)
+bool SoundManager::isPlayed(int soundId, int sceneId) const {
+	const Sound *sound = getSound(soundId);
+	return sound && sound->isPlayed(sceneId);
+}
+
+// CSoundManager::Stop (125202)
+void SoundManager::stop(int soundId) {
+	if (Sound *sound = getSound(soundId))
+		sound->stop();
+}
+
+// CSoundManager::Pause (12522C)
+void SoundManager::pause(int soundId) {
+	if (Sound *sound = getSound(soundId))
+		sound->pause(true);
+}
+
+// CSoundManager::Resume (125256)
+void SoundManager::resume(int soundId) {
+	if (Sound *sound = getSound(soundId))
+		sound->pause(false);
+}
+
+// CSoundManager::Update (124EA2)
+void SoundManager::update() {
+	for (Sound *sound : _sounds)
+		sound->update();
+}
+
+// CSoundManager::PauseAll (124F4C)
+void SoundManager::pauseAll() {
+	for (Sound *sound : _sounds)
+		sound->pause(true);
+}
+
+// CSoundManager::PauseAllSounds (124F6E)
+void SoundManager::pauseAllSounds(bool includeLooped) {
+	for (Sound *sound : _sounds) {
+		if (!(sound->getFlags() & 2) && (includeLooped || !sound->isLooped()))
+			sound->pause(true);
+	}
+}
+
+// CSoundManager::ResumeAll (124FAA)
+void SoundManager::resumeAll() {
+	for (Sound *sound : _sounds)
+		sound->pause(false);
+}
+
+// CSoundManager::PauseInScene (124FCC)
+void SoundManager::pauseInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId)
+			sound->pause(true);
+	}
+}
+
+// CSoundManager::ResumeInScene (124FF6)
+void SoundManager::resumeInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId)
+			sound->pause(false);
+	}
+}
+
+// CSoundManager::StopInScene (125050)
+void SoundManager::stopInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId)
+			sound->stop();
+	}
+}
+
+// CSoundManager::StopAll (124EC8)
+void SoundManager::stopAll() {
+	for (Sound *sound : _sounds)
+		sound->stop();
+}
+
+// CSoundManager::Attenuate (12513C)
+void SoundManager::attenuate() {
+	for (Sound *sound : _sounds) {
+		if (sound->isPlaying())
+			sound->attenuate();
+	}
+}
+
+// CSoundManager::AttenuateByFlag (125116)
+void SoundManager::attenuateByFlag(int flags) {
+	for (Sound *sound : _sounds)
+		sound->attenuateByFlag(flags);
+}
+
+// CSoundManager::StopAllSoundsByFlag (124EEA)
+void SoundManager::stopAllSoundsByFlag(int flags) {
+	for (Sound *sound : _sounds) {
+		if (sound->getFlags() == flags)
+			sound->stop();
+	}
 }
 
 bool Sound::load(MfcArchive &file, NGIArchive *archive) {
@@ -143,21 +286,21 @@ void Sound::setPanAndVolumeByStaticAni() {
 
 	int a, b;
 
-	if (ani->_x >= g_ngi->_sceneRect.left) {
+	if (ani->pivotX() >= g_ngi->_sceneRect.left) {
 		int par, pan;
 
-		if (ani->_x <= g_ngi->_sceneRect.right) {
+		if (ani->pivotX() <= g_ngi->_sceneRect.right) {
 			int dx;
 
-			if (ani->_y <= g_ngi->_sceneRect.bottom) {
-				if (ani->_y >= g_ngi->_sceneRect.top) {
+			if (ani->pivotY() <= g_ngi->_sceneRect.bottom) {
+				if (ani->pivotY() >= g_ngi->_sceneRect.top) {
 					attenuate(g_ngi->_sfxVolume, 0);
 
 					return;
 				}
-				dx = g_ngi->_sceneRect.top - ani->_y;
+				dx = g_ngi->_sceneRect.top - ani->pivotY();
 			} else {
-				dx = ani->_y - g_ngi->_sceneRect.bottom;
+				dx = ani->pivotY() - g_ngi->_sceneRect.bottom;
 			}
 
 			par = 0;
@@ -171,7 +314,7 @@ void Sound::setPanAndVolumeByStaticAni() {
 			a = g_ngi->_sfxVolume - (-3500);
 			b = 800 - dx;
 		} else {
-			int dx = ani->_x - g_ngi->_sceneRect.right;
+			int dx = ani->pivotX() - g_ngi->_sceneRect.right;
 
 			if (dx > 800) {
 				attenuate(-3500, 0);
@@ -191,7 +334,7 @@ void Sound::setPanAndVolumeByStaticAni() {
 		return;
 	}
 
-	int dx = g_ngi->_sceneRect.left - ani->_x;
+	int dx = g_ngi->_sceneRect.left - ani->pivotX();
 	if (dx <= 800) {
 		int32 s = (800 - dx) * (g_ngi->_sfxVolume - (-3500));
 		int32 p = -3500 + s / 800;
@@ -210,14 +353,59 @@ void Sound::attenuate(int vol, int pan) {
 	g_ngi->_mixer->setChannelBalance(*_handle, CLIP(pan / 78, -127, 127)); // -10000..10000
 }
 
-void Sound::play(int loop, int creator) {
+// The gain is (1 - exp(-4.605 * volume / 100)) in percent (PP_Source_SetVolume), the pan is
+// (pan - 50) / 100 as the x of the source (PP_Source_SetPan)
+void Sound::mixerValues(float volume, float pan, byte &channelVolume, int8 &balance) {
+	volume = CLIP(volume, 0.0f, 100.0f);
+	pan = CLIP(pan, 0.0f, 100.0f);
+
+	const float gain = (1.0f - expf(volume / 100.0f * -4.605f)) * 100.0f;
+	const int percent = (int)(gain + 0.5f);
+
+	channelVolume = (byte)((percent * Audio::Mixer::kMaxChannelVolume + 50) / 100);
+	balance = (int8)CLIP(((int)(pan + 0.5f) - 50) * 127 / 50, -127, 127);
+}
+
+// CSound::Attenuate (124D40)
+void Sound::attenuate(float volume, float pan) {
+	byte channelVolume;
+	int8 balance;
+
+	mixerValues(volume, pan, channelVolume, balance);
+	debugC(2, kDebugEvents, "Sound %d: volume %.1f pan %.1f -> channel %d balance %d", _id, volume, pan, channelVolume, balance);
+	g_ngi->_mixer->setChannelVolume(*_handle, channelVolume);
+	g_ngi->_mixer->setChannelBalance(*_handle, balance);
+}
+
+// CSound::Attenuate (1250DC): the music (flags 2) has its own volume
+void Sound::attenuate() {
+	attenuate((float)(_flags == kMusic ? g_ngi->getMusicSetting() : g_ngi->getSoundSetting()), 50.0f);
+}
+
+// CSound::AttenuateByFlag (125108)
+void Sound::attenuateByFlag(int flags) {
+	if (_flags == flags)
+		attenuate();
+}
+
+void Sound::play(int loop, int creator, float volume, float pan, int sceneId) {
 	Audio::SoundHandle *handle = getHandle();
 
 	Audio::RewindableAudioStream *stream = nullptr;
 	const bool streamedSound = g_ngi->_gameVersion >= 201509;
 	if (streamedSound) {
 #ifdef USE_VORBIS
-		Common::SeekableReadStream *data = SearchMan.createReadStreamForMember(_memfilename);
+		if (!_loaded)
+			loadSample();
+		Common::SeekableReadStream *data = nullptr;
+		if (_flags == kMusic) {
+			data = SearchMan.createReadStreamForMember(_memfilename);
+		} else if (_data) {
+			// the mixer owns its copy: the sample may be unloaded while the stream still runs
+			byte *copy = static_cast<byte *>(malloc(_dataSize));
+			memcpy(copy, _data, _dataSize);
+			data = new Common::MemoryReadStream(copy, _dataSize, DisposeAfterUse::YES);
+		}
 		if (data)
 			stream = Audio::makeVorbisStream(data, DisposeAfterUse::YES);
 #endif
@@ -245,12 +433,39 @@ void Sound::play(int loop, int creator) {
 		g_ngi->_mixer->stopHandle(*handle);
 	}
 	const Audio::Mixer::SoundType type = streamedSound && _flags == kMusic ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kSFXSoundType;
-	g_ngi->_mixer->playStream(type, handle, audioStream);
+	// the 2015 build sets the volume and the pan of the source before it starts
+	byte channelVolume = Audio::Mixer::kMaxChannelVolume;
+	int8 balance = 0;
+	if (streamedSound) {
+		if (volume < 0 || pan < 0) {
+			volume = (float)(_flags == kMusic ? g_ngi->getMusicSetting() : g_ngi->getSoundSetting());
+			pan = 50.0f;
+		}
+		mixerValues(volume, pan, channelVolume, balance);
+	}
+	debugC(2, kDebugEvents, "Sound %d starts: channel %d balance %d", _id, channelVolume, balance);
+	g_ngi->_mixer->playStream(type, handle, audioStream, -1, channelVolume, balance);
+	// CSound::Play (125338): +64 the loop flag, +68 the current scene
+	_looped = loop != 0;
+	if (sceneId)
+		_sceneId = sceneId;
+	else
+		_sceneId = g_ngi->getCurrentScene() ? g_ngi->getCurrentScene()->_sceneId : 0;
+	_hasSource = true;
 	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, _memfilename.toString().c_str(), loop);
 }
 
 bool Sound::isPlaying() const {
 	return g_ngi->_mixer->isSoundHandleActive(*_handle);
+}
+
+// CSound::IsPlayed (124C54)
+bool Sound::isPlayed(int sceneId) const {
+	if (!_hasSource)
+		return false;
+	if (_flags == kMusic)
+		return true;
+	return isPlaying() && (!sceneId || sceneId == _sceneId);
 }
 
 void Sound::unload() {
@@ -269,11 +484,46 @@ void Sound::pause(bool paused) {
 		g_ngi->_mixer->pauseHandle(handle, paused);
 }
 
+// CSound::Load (124B68)
+void Sound::loadSample() {
+	if (_flags != kMusic) {
+		freeData();
+		if (Common::SeekableReadStream *file = SearchMan.createReadStreamForMember(_memfilename)) {
+			_dataSize = file->size();
+			_data = static_cast<byte *>(malloc(_dataSize));
+			file->read(_data, _dataSize);
+			delete file;
+		}
+	}
+	_loaded = true;
+}
+
+// CSound::Unload (124B90)
+void Sound::unloadSample() {
+	freeData();
+	_dataSize = 0;
+	_loaded = false;
+}
+
+// CSound::Stop (124BEC)
 void Sound::stop() {
 	g_ngi->_mixer->stopHandle(*_handle);
 	for (const Audio::SoundHandle &handle : _overlappingHandles)
 		g_ngi->_mixer->stopHandle(handle);
 	_overlappingHandles.clear();
+	if (g_ngi->_gameVersion >= 201509) {
+		unloadSample();
+		_hasSource = false;
+		_sceneId = 0;
+	}
+}
+
+// CSound::Update (124C90)
+void Sound::update() {
+	if (!_hasSource)
+		return;
+	if (_flags == kMusic ? !isPlaying() : (!isPlaying() && !_looped))
+		stop();
 }
 
 void NGIEngine::setSceneMusicParameters(GameVar *gvar) {
@@ -442,14 +692,43 @@ Sound *NGIEngine::findSound(int id) const {
 	return nullptr;
 }
 
-void NGIEngine::playSound(int id, int flag, int creator) {
+void NGIEngine::playSound(int id, int flag, int creator, float volume, float pan) {
 	Sound *sound = findSound(id);
 	if (!sound) {
 		warning("playSound: Can't find sound with ID %d", id);
 		return;
 	}
 
-	sound->play(flag, creator);
+	sound->play(flag, creator, volume, pan);
+}
+
+// CSettings::GetSound (19E11E) and GetMusic (19E114): 0..100, kept as the ScummVM volumes (0..255)
+int NGIEngine::getSoundSetting() {
+	return (ConfMan.getInt("sfx_volume") * 100 + 127) / 255;
+}
+
+int NGIEngine::getMusicSetting() {
+	return (ConfMan.getInt("music_volume") * 100 + 127) / 255;
+}
+
+// CSettings::SetSound (19E134) and SetMusic (19E128)
+void NGIEngine::setSoundSetting(int volume) {
+	ConfMan.setInt("sfx_volume", (CLIP(volume, 0, 100) * 255 + 50) / 100);
+}
+
+void NGIEngine::setMusicSetting(int volume) {
+	ConfMan.setInt("music_volume", (CLIP(volume, 0, 100) * 255 + 50) / 100);
+}
+
+void NGIEngine::syncSoundSettings() {
+	Engine::syncSoundSettings();
+
+	if (_gameVersion >= 201509) {
+		// the gain of every sound carries the volume (CSound::Attenuate), the mixer takes it at full
+		_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType, Audio::Mixer::kMaxMixerVolume);
+		_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, Audio::Mixer::kMaxMixerVolume);
+		_soundManager.attenuate();
+	}
 }
 
 void NGIEngine::playTrack(GameVar *sceneVar, const char *name, bool delayed) {
